@@ -17,6 +17,12 @@ function need(value, name) {
   if (!value) throw new Error('Missing required environment variable: ' + name);
 }
 
+function createDumpArgs(databaseUrl, outputPath, extraFlags = []) {
+  need(databaseUrl, 'database URL');
+  need(outputPath, 'dump output path');
+  return ['db', 'dump', '--db-url', databaseUrl, ...extraFlags, '-f', outputPath];
+}
+
 function run(command, args) {
   const result = spawnSync(command, args, { cwd: root, stdio: 'inherit' });
   if (result.error) throw result.error;
@@ -140,9 +146,9 @@ async function backup() {
   mkdirSync(storage, { recursive: true });
 
   // Supabase CLI excludes managed schemas (including auth and storage) and extension-owned objects.
-  run(cli, ['db', 'dump', '--db-url', sourceDbUrl, '--role-only', '-f', path.join(db, 'roles.sql')]);
-  run(cli, ['db', 'dump', '--db-url', sourceDbUrl, '-f', path.join(db, 'schema.sql')]);
-  run(cli, ['db', 'dump', '--db-url', sourceDbUrl, '--data-only', '--use-copy', '-f', path.join(db, 'data.sql')]);
+  run(cli, createDumpArgs(sourceDbUrl, path.join(db, 'roles.sql'), ['--role-only']));
+  run(cli, createDumpArgs(sourceDbUrl, path.join(db, 'schema.sql')));
+  run(cli, createDumpArgs(sourceDbUrl, path.join(db, 'data.sql'), ['--data-only', '--use-copy']));
 
   const buckets = await (await api('/bucket')).json();
   const manifest = {
@@ -326,4 +332,4 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   }
 }
 
-export { assertProjectUrl, assertInside, resolveBackupFolder, safeObjectSegments, objectFilePath, assertRestoreTarget, validateDatabaseUrl };
+export { assertProjectUrl, assertInside, resolveBackupFolder, safeObjectSegments, objectFilePath, assertRestoreTarget, validateDatabaseUrl, createDumpArgs };
