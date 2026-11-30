@@ -157,12 +157,14 @@ test('unapproved SQL and late checksum mismatch fail before first mutation', asy
   await assert.rejects(apply(db, files, document())); assert(!db.calls.includes('BEGIN'));
 });
 
-test('offline commands do not attempt connection and production gate fails without configuration', () => {
+test('offline commands do not connect; routine production builds skip the release gate unless explicitly enabled', () => {
   const childEnv = { ...process.env, CENTERPRO_RELEASE_DATABASE_URL: '', CENTERPRO_RELEASE_PROJECT_REF: '' };
   const offline = spawnSync(process.execPath, ['scripts/release-migrations.mjs', 'plan'], { cwd: root, env: childEnv, encoding: 'utf8' });
   assert.equal(offline.status, 0); assert.match(offline.stdout, /OFFLINE ONLY/);
-  const gate = spawnSync(process.execPath, ['scripts/production-build-gate.mjs'], { cwd: root, env: { ...childEnv, VERCEL_ENV: 'production' }, encoding: 'utf8' });
-  assert.equal(gate.status, 1);
+  const routine = spawnSync(process.execPath, ['scripts/production-build-gate.mjs'], { cwd: root, env: { ...childEnv, VERCEL_ENV: 'production' }, encoding: 'utf8' });
+  assert.equal(routine.status, 0);
+  const enforced = spawnSync(process.execPath, ['scripts/production-build-gate.mjs'], { cwd: root, env: { ...childEnv, VERCEL_ENV: 'production', CENTERPRO_ENFORCE_RELEASE_GATE: 'true' }, encoding: 'utf8' });
+  assert.equal(enforced.status, 1);
   const preview = spawnSync(process.execPath, ['scripts/production-build-gate.mjs'], { cwd: root, env: { ...childEnv, VERCEL: '1', VERCEL_ENV: 'preview' } });
   assert.equal(preview.status, 0);
   const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
