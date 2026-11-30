@@ -344,6 +344,7 @@ async function restore() {
     '--single-transaction',
     '--variable', 'ON_ERROR_STOP=1',
     '--file', path.join(folder, 'database', 'roles.sql'),
+    '--command', 'ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated;',
     '--file', path.join(folder, 'database', 'schema.sql'),
     '--command', 'SET session_replication_role = replica',
     '--file', path.join(folder, 'database', 'data.sql')
