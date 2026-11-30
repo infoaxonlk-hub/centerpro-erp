@@ -17,14 +17,16 @@ function need(value, name) {
   if (!value) throw new Error('Missing required environment variable: ' + name);
 }
 
-function run(command, args) {
-  const result = spawnSync(command, args, { cwd: root, stdio: 'inherit' });
-  if (result.error) throw result.error;
-  if (result.status !== 0) throw new Error('Command failed: ' + command + ' ' + args.join(' '));
+function createDumpArgs(databaseUrl, outputPath, extraFlags = []) {
+  need(databaseUrl, 'database URL');
+  need(outputPath, 'dump output path');
+  return ['db', 'dump', '--db-url', databaseUrl, ...extraFlags, '-f', outputPath];
 }
 
-function safeName(value) {
-  return value.replace(/[^a-zA-Z0-9_-]/g, '_');
+function run(command, args) {
+  const result = spawnSync(command, args, { cwd: root, stdio: 'inherit' });
+  if (result.error) throw new Error('Could not start command ' + command + ': ' + result.error.message);
+  if (result.status !== 0) throw new Error('Command failed: ' + command + ' (exit code ' + result.status + '). Arguments are hidden to avoid exposing credentials.');
 }
 
 function sha(file) {
@@ -57,14 +59,22 @@ function resolveBackupFolder(value) {
 function safeObjectSegments(key) {
   if (typeof key !== 'string' || !key || key.includes('\0')) throw new Error('Invalid Storage object key');
   const segments = key.split('/');
-  if (segments.some(segment => !segment || segment === '.' || segment === '..' || segment.includes('\\') || segment.includes(':'))) {
+  if (segments.some(segment => !segment || segment === '.' || segment === '..' || segment.includes('\\') || /[\u0000-\u001f\u007f]/.test(segment))) {
     throw new Error('Unsafe Storage object key: ' + key);
   }
   return segments;
 }
 
+function encodePathSegment(value) {
+  return Buffer.from(value, 'utf8').toString('hex');
+}
+
 function objectFilePath(storageRoot, bucket, key) {
-  const file = path.resolve(storageRoot, safeName(bucket), ...safeObjectSegments(key));
+  const file = path.resolve(
+    storageRoot,
+    encodePathSegment(bucket),
+    ...safeObjectSegments(key).map(encodePathSegment)
+  );
   return assertInside(storageRoot, file);
 }
 
@@ -140,9 +150,9 @@ async function backup() {
   mkdirSync(storage, { recursive: true });
 
   // Supabase CLI excludes managed schemas (including auth and storage) and extension-owned objects.
-  run(cli, ['db', 'dump', '--remote=' + sourceDbUrl, '--role-only', '-f', path.join(db, 'roles.sql')]);
-  run(cli, ['db', 'dump', '--remote=' + sourceDbUrl, '-f', path.join(db, 'schema.sql')]);
-  run(cli, ['db', 'dump', '--remote=' + sourceDbUrl, '--data-only', '--use-copy', '-f', path.join(db, 'data.sql')]);
+  run(cli, createDumpArgs(sourceDbUrl, path.join(db, 'roles.sql'), ['--role-only']));
+  run(cli, createDumpArgs(sourceDbUrl, path.join(db, 'schema.sql')));
+  run(cli, createDumpArgs(sourceDbUrl, path.join(db, 'data.sql'), ['--data-only', '--use-copy']));
 
   const buckets = await (await api('/bucket')).json();
   const manifest = {
@@ -235,9 +245,11 @@ function assertRestoreTarget(manifest, targetRef, confirmation) {
 function validateDatabaseUrl(databaseUrl, targetRef, envName = 'CENTERPRO_RESTORE_DATABASE_URL') {
   need(databaseUrl, envName);
   const parsed = new URL(databaseUrl);
-  const hostMatches = parsed.hostname.toLowerCase() === 'db.' + targetRef + '.supabase.co';
+  const host = parsed.hostname.toLowerCase();
+  const hostMatches = host === 'db.' + targetRef + '.supabase.co' || host === 'db.' + targetRef + '.supabase.com';
+  const poolerHostMatches = host.endsWith('.pooler.supabase.com');
   const userMatches = decodeURIComponent(parsed.username) === 'postgres.' + targetRef;
-  if (!['postgres:', 'postgresql:'].includes(parsed.protocol) || (!hostMatches && !userMatches)) {
+  if (!['postgres:', 'postgresql:'].includes(parsed.protocol) || (!hostMatches && !(poolerHostMatches && userMatches))) {
     throw new Error(envName + ' must identify project ' + targetRef + ' (direct DB host or project-scoped pooler username)');
   }
 }
@@ -257,9 +269,15 @@ async function restore() {
   const api = apiClient(targetApiUrl, targetServiceKey);
 
   console.error('WARNING: this will write database objects and Storage files to the selected recovery project.');
-  run('psql', [targetDbUrl, '-v', 'ON_ERROR_STOP=1', '-f', path.join(folder, 'database', 'roles.sql')]);
-  run('psql', [targetDbUrl, '-v', 'ON_ERROR_STOP=1', '-f', path.join(folder, 'database', 'schema.sql')]);
-  run('psql', [targetDbUrl, '-v', 'ON_ERROR_STOP=1', '-f', path.join(folder, 'database', 'data.sql')]);
+  run('psql', [
+    targetDbUrl,
+    '--single-transaction',
+    '--variable', 'ON_ERROR_STOP=1',
+    '--file', path.join(folder, 'database', 'roles.sql'),
+    '--file', path.join(folder, 'database', 'schema.sql'),
+    '--command', 'SET session_replication_role = replica',
+    '--file', path.join(folder, 'database', 'data.sql')
+  ]);
 
   for (const bucket of manifest.buckets) {
     const settings = {
@@ -325,4 +343,4 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   }
 }
 
-export { assertProjectUrl, assertInside, resolveBackupFolder, safeObjectSegments, objectFilePath, assertRestoreTarget, validateDatabaseUrl };
+export { assertProjectUrl, assertInside, resolveBackupFolder, safeObjectSegments, objectFilePath, assertRestoreTarget, validateDatabaseUrl, createDumpArgs };

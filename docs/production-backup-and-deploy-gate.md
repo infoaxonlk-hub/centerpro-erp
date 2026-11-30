@@ -9,6 +9,8 @@ Supabase Free does not include managed daily database backups. This utility writ
 
 The Supabase CLI deliberately excludes platform-managed schemas (including Auth and Storage) and extension-owned objects. This is not a complete project snapshot: Auth users/configuration, extension installation/configuration, Storage RLS policies, project settings, secrets, Edge Functions, and other platform configuration must be handled separately.
 
+The database exports (roles, schema, data) and Storage downloads happen as separate operations; this is not a single point-in-time snapshot. For a consistent recovery point, schedule the backup during a quiet period and pause application writes/uploads until the command finishes.
+
 ### Prerequisites
 
 - Supabase CLI on PATH.
@@ -20,7 +22,7 @@ The Supabase CLI deliberately excludes platform-managed schemas (including Auth 
   - NEXT_PUBLIC_SUPABASE_URL
   - SUPABASE_SERVICE_ROLE_KEY
 
-NEXT_PUBLIC_SUPABASE_URL must be the standard HTTPS project URL matching CENTERPRO_RELEASE_PROJECT_REF.
+NEXT_PUBLIC_SUPABASE_URL must be the standard HTTPS project URL matching CENTERPRO_RELEASE_PROJECT_REF. CENTERPRO_RELEASE_DATABASE_URL must be that project's direct database URL or its project-scoped Supavisor pooler URL. The dump commands use the supported Supabase CLI `db dump --db-url` option.
 
 ### Commands (PowerShell)
 
@@ -41,7 +43,7 @@ Set these four variables to the recovery project's credentials. Do not reuse the
 - CENTERPRO_RESTORE_SUPABASE_URL
 - CENTERPRO_RESTORE_SERVICE_ROLE_KEY
 
-The database URL must identify that recovery project: either its direct db.<project-ref>.supabase.co host or its project-scoped pooler username (postgres.<project-ref>). The Storage URL must be https://<project-ref>.supabase.co.
+The database URL must identify that recovery project: either its direct db.<project-ref>.supabase.co or db.<project-ref>.supabase.com host, or its project-scoped Supavisor pooler host with username postgres.<project-ref>. The Storage URL must be https://<project-ref>.supabase.co.
 
 Then confirm the exact recovery project ref:
 
