@@ -53,9 +53,9 @@ async function backup() {
   const db = path.join(out, 'database'); const storage = path.join(out, 'storage');
   mkdirSync(db, { recursive: true }); mkdirSync(storage, { recursive: true });
   // CLI db dump excludes Supabase-managed schemas; schema + data + custom roles are exported separately.
-  run(cli, ['db','dump',`--db-url=${dbUrl}`,'--role-only','-f',path.join(db,'roles.sql')]);
-  run(cli, ['db','dump',`--db-url=${dbUrl}`,'-f',path.join(db,'schema.sql')]);
-  run(cli, ['db','dump',`--db-url=${dbUrl}`,'--data-only','--use-copy','-f',path.join(db,'data.sql')]);
+  run(cli, ['db','dump',`--remote=${dbUrl}`,'--role-only','-f',path.join(db,'roles.sql')]);
+  run(cli, ['db','dump',`--remote=${dbUrl}`,'-f',path.join(db,'schema.sql')]);
+  run(cli, ['db','dump',`--remote=${dbUrl}`,'--data-only','--use-copy','-f',path.join(db,'data.sql')]);
   const buckets = await (await api('/bucket')).json();
   const manifest = { version: 1, project_ref: ref, created_at: new Date().toISOString(), buckets: buckets.map(b => ({ id: b.id, name: b.name, public: b.public })), objects: [] };
   for (const bucket of buckets) await downloadObjects(bucket.name, '', storage, manifest);
