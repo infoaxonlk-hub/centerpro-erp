@@ -12,9 +12,12 @@
     "db:verify:release": "node scripts/release-migrations.mjs verify",
     "db:baseline:release": "node scripts/release-migrations.mjs baseline",
     "db:apply:release": "node scripts/release-migrations.mjs apply",
-    "test:migration-release": "node --test tests/migration-release.test.mjs",
+    "test:migration-release": "node --test tests/migration-release.test.mjs tests/production-backup.test.mjs",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "db:backup:prod": "node scripts/production-backup.mjs backup",
+    "db:backup:verify": "node scripts/production-backup.mjs verify",
+    "db:restore:prod": "node scripts/production-backup.mjs restore"
   },
   "dependencies": {
     "@supabase/ssr": "latest",
