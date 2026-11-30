@@ -117,7 +117,7 @@ test('Storage manifest must match every backed-up object file exactly', () => {
 });
 
 test('restore preflight only allows a confirmed empty public schema', () => {
-  assert.doesNotThrow(() => assertEmptyTargetOutput('empty\\n'));
-  assert.throws(() => assertEmptyTargetOutput('occupied\\n'), /public schema is not empty/);
+  assert.doesNotThrow(() => assertEmptyTargetOutput('empty\n'));
+  assert.throws(() => assertEmptyTargetOutput('occupied\n'), /public schema is not empty/);
   assert.throws(() => assertEmptyTargetOutput(''), /public schema is not empty/);
 });
