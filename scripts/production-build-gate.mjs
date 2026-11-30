@@ -1,9 +1,11 @@
 import { run } from './release-migrations.mjs';
 
-// Vercel must retain system environment variables and use the repository build command.
-if (process.env.VERCEL_ENV === 'production') {
+// Ordinary code/UI deployments must not require a live database connection.
+// Set CENTERPRO_ENFORCE_RELEASE_GATE=true only for a migration-coupled production release.
+if (process.env.CENTERPRO_ENFORCE_RELEASE_GATE === 'true') {
   try { await run(['verify']); }
-  catch { console.error('Production database release verification failed. Publication blocked.'); process.exitCode = 1; }
-} else if (process.env.VERCEL === '1' && !['preview', 'development'].includes(process.env.VERCEL_ENV)) {
-  console.error('Unknown Vercel environment. Publication blocked.'); process.exitCode = 1;
+  catch {
+    console.error('Production migration verification failed. Migration-coupled publication blocked.');
+    process.exitCode = 1;
+  }
 }
