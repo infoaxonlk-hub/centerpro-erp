@@ -3,8 +3,11 @@ import { mkdirSync, readFileSync, writeFileSync, readdirSync, statSync } from 'n
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
+import dotenv from 'dotenv';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// Local recovery-target credentials stay in an ignored file; Vercel env run values take precedence.
+dotenv.config({ path: path.join(root, '.env.recovery.local') });
 const mode = process.argv[2] || 'backup';
 const sourceRef = process.env.CENTERPRO_RELEASE_PROJECT_REF;
 const sourceDbUrl = process.env.CENTERPRO_RELEASE_DATABASE_URL;
@@ -119,7 +122,7 @@ async function downloadObjects(api, bucket, prefix, storageRoot, manifest) {
       mkdirSync(path.dirname(file), { recursive: true });
       const object = await api('/object/' + encodeURIComponent(bucket) + '/' + key.split('/').map(encodeURIComponent).join('/'));
       const bytes = Buffer.from(await object.arrayBuffer());
-      writeFileSync(file, bytes);
+      writeFileSync(file, bytes, { mode: 0o600 });
       manifest.objects.push({
         bucket,
         key,
@@ -142,12 +145,14 @@ async function backup() {
   need(sourceServiceKey, 'SUPABASE_SERVICE_ROLE_KEY');
   const api = apiClient(apiUrl, sourceServiceKey);
 
+  // Backup files contain customer data; keep newly created files owner-readable only on POSIX systems.
+  process.umask(0o077);
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const out = path.join(backupRoot, stamp);
   const db = path.join(out, 'database');
   const storage = path.join(out, 'storage');
-  mkdirSync(db, { recursive: true });
-  mkdirSync(storage, { recursive: true });
+  mkdirSync(db, { recursive: true, mode: 0o700 });
+  mkdirSync(storage, { recursive: true, mode: 0o700 });
 
   // Supabase CLI excludes managed schemas (including auth and storage) and extension-owned objects.
   run(cli, createDumpArgs(sourceDbUrl, path.join(db, 'roles.sql'), ['--role-only']));
@@ -170,12 +175,12 @@ async function backup() {
   };
   for (const bucket of buckets) await downloadObjects(api, bucket.name, '', storage, manifest);
 
-  writeFileSync(path.join(out, 'manifest.json'), JSON.stringify(manifest, null, 2));
+  writeFileSync(path.join(out, 'manifest.json'), JSON.stringify(manifest, null, 2), { mode: 0o600 });
   const checksums = {};
   for (const folder of [db, storage]) {
     for (const file of walk(folder)) checksums[path.relative(out, file).split(path.sep).join('/')] = sha(file);
   }
-  writeFileSync(path.join(out, 'SHA256SUMS.json'), JSON.stringify(checksums, null, 2));
+  writeFileSync(path.join(out, 'SHA256SUMS.json'), JSON.stringify(checksums, null, 2), { mode: 0o600 });
   console.log('Backup complete: ' + path.relative(root, out));
   console.log('Database dumps: schema, data, roles. Storage objects: ' + manifest.objects.length + '. Buckets: ' + buckets.length + '.');
 }
@@ -185,6 +190,71 @@ function walk(dir) {
     const file = path.join(dir, name);
     return statSync(file).isDirectory() ? walk(file) : [file];
   });
+}
+
+function assertStorageManifestComplete(storageRoot, manifest) {
+  const knownBuckets = new Set(manifest.buckets.map(bucket => bucket.name));
+  const listedFiles = new Set();
+  for (const object of manifest.objects) {
+    if (!knownBuckets.has(object.bucket)) {
+      throw new Error('Manifest object references an unknown bucket: ' + object.bucket);
+    }
+    const file = objectFilePath(storageRoot, object.bucket, object.key);
+    const relative = path.relative(storageRoot, file).split(path.sep).join('/');
+    if (object.file !== relative) {
+      throw new Error('Storage object path does not match its manifest key: ' + object.bucket + '/' + object.key);
+    }
+    if (listedFiles.has(relative)) {
+      throw new Error('Duplicate Storage object in manifest: ' + object.bucket + '/' + object.key);
+    }
+    listedFiles.add(relative);
+  }
+
+  const actualFiles = new Set(walk(storageRoot).map(file =>
+    path.relative(storageRoot, file).split(path.sep).join('/')
+  ));
+  for (const actual of actualFiles) {
+    if (!listedFiles.has(actual)) throw new Error('Storage file is missing from manifest: ' + actual);
+  }
+  for (const listed of listedFiles) {
+    if (!actualFiles.has(listed)) throw new Error('Manifest Storage file is missing: ' + listed);
+  }
+}
+
+function assertEmptyTargetOutput(output) {
+  if (typeof output !== 'string' || output.trim() !== 'empty') {
+    throw new Error('Recovery target public schema is not empty. Restore cancelled before database changes.');
+  }
+}
+
+function assertTargetPublicSchemaEmpty(databaseUrl) {
+  const query = `SELECT CASE WHEN EXISTS (
+    SELECT 1
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relkind IN ('r', 'p', 'v', 'm', 'S', 'f')
+      AND NOT EXISTS (
+        SELECT 1
+        FROM pg_depend d
+        WHERE d.classid = 'pg_class'::regclass
+          AND d.objid = c.oid
+          AND d.deptype = 'e'
+      )
+  ) THEN 'occupied' ELSE 'empty' END;`;
+  const result = spawnSync('psql', [
+    databaseUrl,
+    '-X',
+    '-A',
+    '-t',
+    '-v', 'ON_ERROR_STOP=1',
+    '-c', query
+  ], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
+  if (result.error) throw new Error('Could not start psql recovery preflight: ' + result.error.message);
+  if (result.status !== 0) {
+    throw new Error('Recovery target preflight failed (psql exit code ' + result.status + '). Restore was not attempted.');
+  }
+  assertEmptyTargetOutput(result.stdout);
 }
 
 function readAndVerifyBackup(folder, expectedSourceRef) {
@@ -217,13 +287,11 @@ function readAndVerifyBackup(folder, expectedSourceRef) {
   for (const expected of expectedFiles) {
     if (!actualFiles.includes(expected)) throw new Error('Backup file is missing: ' + expected);
   }
+  const storageRoot = path.join(folder, 'storage');
+  assertStorageManifestComplete(storageRoot, manifest);
   for (const object of manifest.objects) {
-    if (!manifest.buckets.some(bucket => bucket.name === object.bucket)) {
-      throw new Error('Manifest object references an unknown bucket: ' + object.bucket);
-    }
-    const file = objectFilePath(path.join(folder, 'storage'), object.bucket, object.key);
-    const expectedRelative = path.relative(path.join(folder, 'storage'), file).split(path.sep).join('/');
-    if (object.file !== expectedRelative || !statSync(file).isFile() || sha(file) !== object.sha256 || statSync(file).size !== object.bytes) {
+    const file = objectFilePath(storageRoot, object.bucket, object.key);
+    if (!statSync(file).isFile() || sha(file) !== object.sha256 || statSync(file).size !== object.bytes) {
       throw new Error('Storage object verification failed: ' + object.bucket + '/' + object.key);
     }
   }
@@ -268,6 +336,8 @@ async function restore() {
   need(targetServiceKey, 'CENTERPRO_RESTORE_SERVICE_ROLE_KEY');
   const api = apiClient(targetApiUrl, targetServiceKey);
 
+  console.error('Checking that the selected recovery project has an empty public schema...');
+  assertTargetPublicSchemaEmpty(targetDbUrl);
   console.error('WARNING: this will write database objects and Storage files to the selected recovery project.');
   run('psql', [
     targetDbUrl,
@@ -281,7 +351,6 @@ async function restore() {
 
   for (const bucket of manifest.buckets) {
     const settings = {
-      id: bucket.id,
       name: bucket.name,
       public: bucket.public,
       fileSizeLimit: bucket.file_size_limit,
@@ -343,4 +412,4 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   }
 }
 
-export { assertProjectUrl, assertInside, resolveBackupFolder, safeObjectSegments, objectFilePath, assertRestoreTarget, validateDatabaseUrl, createDumpArgs };
+export { assertProjectUrl, assertInside, resolveBackupFolder, safeObjectSegments, objectFilePath, assertRestoreTarget, validateDatabaseUrl, createDumpArgs, assertStorageManifestComplete, assertEmptyTargetOutput };
