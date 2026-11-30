@@ -88,6 +88,11 @@ async function restore() {
   run('psql', [dbUrl,'-v','ON_ERROR_STOP=1','-f',path.join(folder,'database','roles.sql')]);
   run('psql', [dbUrl,'-v','ON_ERROR_STOP=1','-f',path.join(folder,'database','schema.sql')]);
   run('psql', [dbUrl,'-v','ON_ERROR_STOP=1','-f',path.join(folder,'database','data.sql')]);
+  // Storage is excluded from Supabase CLI database dumps; recreate bucket definitions first.
+  for (const bucket of manifest.buckets) {
+    const created = await fetch(`${apiUrl}/storage/v1/bucket`, { method:'POST', headers:{ Authorization:`Bearer ${serviceKey}`, apikey:serviceKey, 'Content-Type':'application/json' }, body:JSON.stringify({ id:bucket.id, name:bucket.name, public:bucket.public }) });
+    if (!created.ok && created.status !== 409) throw new Error(`Could not recreate storage bucket ${bucket.name}: ${created.status}`);
+  }
   for (const object of manifest.objects) {
     const file = path.join(folder,'storage',safeName(object.bucket),...object.key.split('/'));
     const bytes = readFileSync(file);
