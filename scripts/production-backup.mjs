@@ -57,7 +57,9 @@ function resolveBackupFolder(value) {
 function safeObjectSegments(key) {
   if (typeof key !== 'string' || !key || key.includes('\0')) throw new Error('Invalid Storage object key');
   const segments = key.split('/');
-  if (segments.some(segment => !segment || segment === '.' || segment === '..')) throw new Error('Unsafe Storage object key: ' + key);
+  if (segments.some(segment => !segment || segment === '.' || segment === '..' || segment.includes('\\') || segment.includes(':'))) {
+    throw new Error('Unsafe Storage object key: ' + key);
+  }
   return segments;
 }
 
@@ -125,6 +127,7 @@ async function downloadObjects(api, bucket, prefix, storageRoot, manifest) {
 async function backup() {
   need(sourceRef, 'CENTERPRO_RELEASE_PROJECT_REF');
   need(sourceDbUrl, 'CENTERPRO_RELEASE_DATABASE_URL');
+  validateDatabaseUrl(sourceDbUrl, sourceRef, 'CENTERPRO_RELEASE_DATABASE_URL');
   const apiUrl = assertProjectUrl(sourceApiUrl, sourceRef, 'NEXT_PUBLIC_SUPABASE_URL');
   need(sourceServiceKey, 'SUPABASE_SERVICE_ROLE_KEY');
   const api = apiClient(apiUrl, sourceServiceKey);
@@ -229,13 +232,13 @@ function assertRestoreTarget(manifest, targetRef, confirmation) {
   }
 }
 
-function validateDatabaseUrl(databaseUrl, targetRef) {
-  need(databaseUrl, 'CENTERPRO_RESTORE_DATABASE_URL');
+function validateDatabaseUrl(databaseUrl, targetRef, envName = 'CENTERPRO_RESTORE_DATABASE_URL') {
+  need(databaseUrl, envName);
   const parsed = new URL(databaseUrl);
   const hostMatches = parsed.hostname.toLowerCase() === 'db.' + targetRef + '.supabase.co';
   const userMatches = decodeURIComponent(parsed.username) === 'postgres.' + targetRef;
   if (!['postgres:', 'postgresql:'].includes(parsed.protocol) || (!hostMatches && !userMatches)) {
-    throw new Error('CENTERPRO_RESTORE_DATABASE_URL must identify the selected recovery project (direct DB host or project-scoped pooler username)');
+    throw new Error(envName + ' must identify project ' + targetRef + ' (direct DB host or project-scoped pooler username)');
   }
 }
 
