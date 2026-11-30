@@ -5,7 +5,7 @@ import { Building2,Plus,Landmark,ArrowDownToLine,X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { notify } from "@/components/feedback";
 
-type Bank={id:string;code:string;name:string};
+type Bank={code:string;name:string};
 type Account={id:string;account_number:string;account_name:string|null;branch_name:string;branch_code:string;is_active:boolean;payment_banks:{code:string;name:string}|{code:string;name:string}[]|null;balance:number};
 const currency=(n:number)=>new Intl.NumberFormat("en-LK",{style:"currency",currency:"LKR"}).format(n);
 const one=<T,>(v:T|T[]|null):T|null=>Array.isArray(v)?v[0]??null:v;
@@ -27,7 +27,17 @@ export function BankWorkspace({banks,initialAccounts,organizationId}:{banks:Bank
    setAccountId(current=>current||updated.find(a=>a.is_active)?.id||"");
  }
  async function submitCreate(fd:FormData){setBusy(true);setError("");try{
-   const{error}=await createClient().from("bank_accounts").insert({organization_id:organizationId,bank_id:String(fd.get("bank")),account_number:String(fd.get("number")).trim(),account_name:String(fd.get("name")).trim()||null,branch_name:String(fd.get("branch")).trim(),branch_code:String(fd.get("branch_code")).trim()});
+   const bankCode=String(fd.get("bank")??"");
+   const bank=banks.find(item=>item.code===bankCode);
+   if(!bank)throw new Error("Select a valid bank");
+   const supabase=createClient();
+   const{data:tenantBank,error:bankError}=await supabase.from("payment_banks").upsert(
+     {organization_id:organizationId,code:bank.code,name:bank.name,is_active:true},
+     {onConflict:"organization_id,code"}
+   ).select("id").single();
+   if(bankError)throw bankError;
+   if(!tenantBank)throw new Error("Could not prepare the company bank reference");
+   const{error}=await supabase.from("bank_accounts").insert({organization_id:organizationId,bank_id:tenantBank.id,account_number:String(fd.get("number")).trim(),account_name:String(fd.get("name")).trim()||null,branch_name:String(fd.get("branch")).trim(),branch_code:String(fd.get("branch_code")).trim()});
    if(error)throw error;await refresh();setMode(null);notify("Company bank account created");
  }catch(e){const msg=e instanceof Error?e.message:String(e);setError(msg);notify(msg,"error")}finally{setBusy(false)}}
  async function submitFunding(fd:FormData){setBusy(true);setError("");try{
@@ -49,7 +59,7 @@ export function BankWorkspace({banks,initialAccounts,organizationId}:{banks:Bank
     <div className="dialog-head"><div><h2>{mode==="create"?"Create company bank account":"Add funds to company bank"}</h2><p>{mode==="fund"?"Record an actual deposit/opening bank balance. This affects the selected bank only. Do not re-enter a POS bank payment.":"The same bank account will be selectable at every center."}</p></div><button className="icon-btn" type="button" onClick={()=>setMode(null)}><X/></button></div>
     {error&&<div className="alert error">{error}</div>}
     {mode==="create"? <>
-      <label>Bank<select name="bank" required defaultValue=""><option value="" disabled>Select bank</option>{banks.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
+      <label>Bank<select name="bank" required defaultValue=""><option value="" disabled>Select bank</option>{banks.map(b=><option key={b.code} value={b.code}>{b.name}</option>)}</select></label>
       <div className="form-grid"><label>Account number<input name="number" required maxLength={50}/></label><label>Account holder name<input name="name" maxLength={120}/></label><label>Branch<input name="branch" required maxLength={120}/></label><label>Branch code<input name="branch_code" required maxLength={40}/></label></div>
     </>:<>
       <label>Company bank account<select name="account" value={accountId} required onChange={e=>setAccountId(e.target.value)}>{accounts.filter(a=>a.is_active).map(a=><option key={a.id} value={a.id}>{one(a.payment_banks)?.name} — {a.account_number}</option>)}</select></label>
