@@ -140,9 +140,9 @@ async function backup() {
   mkdirSync(storage, { recursive: true });
 
   // Supabase CLI excludes managed schemas (including auth and storage) and extension-owned objects.
-  run(cli, ['db', 'dump', '--remote=' + sourceDbUrl, '--role-only', '-f', path.join(db, 'roles.sql')]);
-  run(cli, ['db', 'dump', '--remote=' + sourceDbUrl, '-f', path.join(db, 'schema.sql')]);
-  run(cli, ['db', 'dump', '--remote=' + sourceDbUrl, '--data-only', '--use-copy', '-f', path.join(db, 'data.sql')]);
+  run(cli, ['db', 'dump', '--db-url', sourceDbUrl, '--role-only', '-f', path.join(db, 'roles.sql')]);
+  run(cli, ['db', 'dump', '--db-url', sourceDbUrl, '-f', path.join(db, 'schema.sql')]);
+  run(cli, ['db', 'dump', '--db-url', sourceDbUrl, '--data-only', '--use-copy', '-f', path.join(db, 'data.sql')]);
 
   const buckets = await (await api('/bucket')).json();
   const manifest = {
@@ -235,7 +235,8 @@ function assertRestoreTarget(manifest, targetRef, confirmation) {
 function validateDatabaseUrl(databaseUrl, targetRef, envName = 'CENTERPRO_RESTORE_DATABASE_URL') {
   need(databaseUrl, envName);
   const parsed = new URL(databaseUrl);
-  const hostMatches = parsed.hostname.toLowerCase() === 'db.' + targetRef + '.supabase.co';
+  const host = parsed.hostname.toLowerCase();
+  const hostMatches = host === 'db.' + targetRef + '.supabase.co' || host === 'db.' + targetRef + '.supabase.com';
   const userMatches = decodeURIComponent(parsed.username) === 'postgres.' + targetRef;
   if (!['postgres:', 'postgresql:'].includes(parsed.protocol) || (!hostMatches && !userMatches)) {
     throw new Error(envName + ' must identify project ' + targetRef + ' (direct DB host or project-scoped pooler username)');
