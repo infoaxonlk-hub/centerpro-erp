@@ -13,43 +13,59 @@ The database exports (roles, schema, data) and Storage downloads happen as separ
 
 ### Prerequisites
 
-- Supabase CLI on PATH.
-- Docker running for the CLI's database dump.
-- PostgreSQL client tools (psql) for restore.
-- Production credentials in the local shell. Never commit these values:
-  - CENTERPRO_RELEASE_PROJECT_REF
-  - CENTERPRO_RELEASE_DATABASE_URL
-  - NEXT_PUBLIC_SUPABASE_URL
-  - SUPABASE_SERVICE_ROLE_KEY
+- Vercel CLI installed and authenticated to the InfoAxon team.
+- This repository linked to the `centerpro-erp` Vercel project (run `vercel link` once if needed).
+- Supabase CLI on PATH and Docker running for the database dump.
+- PostgreSQL client tools (`psql`) for restore.
 
-NEXT_PUBLIC_SUPABASE_URL must be the standard HTTPS project URL matching CENTERPRO_RELEASE_PROJECT_REF. CENTERPRO_RELEASE_DATABASE_URL must be that project's direct database URL or its project-scoped Supavisor pooler URL. The dump commands use the supported Supabase CLI `db dump --db-url` option.
+The production connection URL and service-role key are stored as Vercel sensitive environment variables. Do not copy them into chat, commit them, or try to pull them to a file. Use `vercel env run` to pass the production environment directly to the backup process without writing the secrets to disk. Vercel documents this command for running subprocesses with selected project environment variables: https://vercel.com/docs/cli/env.
+
+The source connection values must identify the production project:
+- `CENTERPRO_RELEASE_PROJECT_REF`
+- `CENTERPRO_RELEASE_DATABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `SUPABASE_SERVICE_ROLE_KEY`
 
 ### Commands (PowerShell)
 
+Run from the repository root:
+
 ~~~powershell
-npm run db:backup:prod
-npm run db:backup:verify -- .\backups\production\<timestamp>
+vercel env run -e production -- npm run db:backup:prod
 ~~~
 
-Backups are stored under backups/production/, which is ignored by Git. Copy successful backups to a separate encrypted/off-site location. A backup on the same PC is not disaster protection.
+The command prints the local backup folder, for example `backups/production/<timestamp>`. Verify that exact folder:
+
+~~~powershell
+vercel env run -e production -- npm run db:backup:verify -- .\backups\production\<timestamp>
+~~~
+
+Backups are stored under `backups/production/`, which is ignored by Git. The files are created with owner-only permissions on POSIX systems. Copy successful backups to a separate encrypted/off-site location. A backup on the same PC is not disaster protection.
 
 ## Restore to a separate recovery project
 
-Restore is intended only for a separate, empty recovery project. The script refuses to restore to the source project recorded in the backup manifest.
+Restore is intended only for a separate, empty recovery project. The script refuses to restore to the source project recorded in the backup manifest and checks that the recovery project's `public` schema has no non-extension tables, views, or sequences before starting the database restore.
 
-Set these four variables to the recovery project's credentials. Do not reuse the production credentials:
-- CENTERPRO_RESTORE_TARGET_REF
-- CENTERPRO_RESTORE_DATABASE_URL
-- CENTERPRO_RESTORE_SUPABASE_URL
-- CENTERPRO_RESTORE_SERVICE_ROLE_KEY
+Do not use the existing populated `centerpro_staging` project as the restore target.
 
-The database URL must identify that recovery project: either its direct db.<project-ref>.supabase.co or db.<project-ref>.supabase.com host, or its project-scoped Supavisor pooler host with username postgres.<project-ref>. The Storage URL must be https://<project-ref>.supabase.co.
+Create a local file named `.env.recovery.local` in the repository root. It is ignored by Git. Put only the recovery project's values in this file:
 
-Then confirm the exact recovery project ref:
+~~~dotenv
+CENTERPRO_RESTORE_TARGET_REF=<recovery-project-ref>
+CENTERPRO_RESTORE_DATABASE_URL=<recovery-project-connection-string>
+CENTERPRO_RESTORE_SUPABASE_URL=https://<recovery-project-ref>.supabase.co
+CENTERPRO_RESTORE_SERVICE_ROLE_KEY=<recovery-project-service-role-key>
+CENTERPRO_RESTORE_CONFIRM=<recovery-project-ref>
+~~~
+
+Do not reuse production credentials. The script loads `.env.recovery.local` locally while values supplied by `vercel env run` retain precedence.
+
+The database URL must identify that recovery project: either its direct `db.<project-ref>.supabase.co` or `db.<project-ref>.supabase.com` host, or its project-scoped Supavisor pooler host with username `postgres.<project-ref>`.
+
+Then run:
 
 ~~~powershell
-$env:CENTERPRO_RESTORE_CONFIRM = $env:CENTERPRO_RESTORE_TARGET_REF
-npm run db:restore:prod -- .\backups\production\<timestamp>
+vercel env run -e production -- npm run db:restore:prod -- .\backups\production\<timestamp>
 ~~~
 
 Restore writes roles, schema, data, bucket settings, and files to the recovery project. It does not delete files that already exist there. The project-level Storage upload limit and bucket restrictions can prevent a restore when the recovery project has lower limits than the source. Verify bucket settings, RLS policies, Auth, extensions, secrets, Edge Functions, and real application flows before using the recovery project.
@@ -58,6 +74,6 @@ A successful checksum verification proves the local backup files have not change
 
 ## Deployment gate
 
-Routine production code/UI builds do not connect to the database. For a migration-coupled production build, set CENTERPRO_ENFORCE_RELEASE_GATE=true so production-build-gate.mjs runs read-only release ledger verification. Leave it unset/false for routine code-only deployments.
+Routine production code/UI builds do not connect to the database. For a migration-coupled production build, set `CENTERPRO_ENFORCE_RELEASE_GATE=true` so `production-build-gate.mjs` runs read-only release ledger verification. Leave it unset/false for routine code-only deployments.
 
 Migration SQL must still be applied and verified through the reviewed release workflow before deploying code that depends on it. Do not use the routine deploy path for a schema-dependent release.
