@@ -3,4 +3,6 @@ node_modules
 .env*.local
 *.log
 .DS_Store
-centerpro_all_migrations.sql\n# Production backups contain customer data and must never enter Git.\nbackups/\n
+centerpro_all_migrations.sql
+# Production backups contain customer data and must never enter Git.
+backups/
