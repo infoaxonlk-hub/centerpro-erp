@@ -188,18 +188,29 @@ function readAndVerifyBackup(folder, expectedSourceRef) {
   if (!Array.isArray(manifest.buckets) || !Array.isArray(manifest.objects)) {
     throw new Error('Backup manifest is missing bucket/object lists');
   }
+  const expectedFiles = new Set(Object.keys(sums));
   for (const [relative, expected] of Object.entries(sums)) {
     const file = assertInside(folder, path.resolve(folder, relative));
     if (!statSync(file).isFile() || sha(file) !== expected) {
       throw new Error('Backup checksum failed: ' + relative);
     }
   }
+  const actualFiles = [path.join(folder, 'database'), path.join(folder, 'storage')]
+    .flatMap(directory => walk(directory))
+    .map(file => path.relative(folder, file).split(path.sep).join('/'));
+  for (const actual of actualFiles) {
+    if (!expectedFiles.has(actual)) throw new Error('Backup contains an unchecksummed file: ' + actual);
+  }
+  for (const expected of expectedFiles) {
+    if (!actualFiles.includes(expected)) throw new Error('Backup file is missing: ' + expected);
+  }
   for (const object of manifest.objects) {
     if (!manifest.buckets.some(bucket => bucket.name === object.bucket)) {
       throw new Error('Manifest object references an unknown bucket: ' + object.bucket);
     }
     const file = objectFilePath(path.join(folder, 'storage'), object.bucket, object.key);
-    if (!statSync(file).isFile() || sha(file) !== object.sha256 || statSync(file).size !== object.bytes) {
+    const expectedRelative = path.relative(path.join(folder, 'storage'), file).split(path.sep).join('/');
+    if (object.file !== expectedRelative || !statSync(file).isFile() || sha(file) !== object.sha256 || statSync(file).size !== object.bytes) {
       throw new Error('Storage object verification failed: ' + object.bucket + '/' + object.key);
     }
   }
@@ -252,26 +263,31 @@ async function restore() {
       id: bucket.id,
       name: bucket.name,
       public: bucket.public,
-      file_size_limit: bucket.file_size_limit,
-      allowed_mime_types: bucket.allowed_mime_types
+      fileSizeLimit: bucket.file_size_limit,
+      allowedMimeTypes: bucket.allowed_mime_types
     };
-    const created = await api('/bucket', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(settings)
-    }).catch(async error => {
-      const existing = await api('/bucket/' + encodeURIComponent(bucket.id), {
-        method: 'PUT',
+    try {
+      await api('/bucket', {
+        method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(settings)
       });
-      return existing;
-    });
-    if (!created.ok) throw new Error('Could not recreate/update storage bucket ' + bucket.name);
+    } catch (error) {
+      if (!String(error.message).includes('Storage API 409')) throw error;
+      await api('/bucket/' + encodeURIComponent(bucket.id), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          public: bucket.public,
+          fileSizeLimit: bucket.file_size_limit,
+          allowedMimeTypes: bucket.allowed_mime_types
+        })
+      });
+    }
   }
 
   for (const object of manifest.objects) {
-    const file = assertInside(path.join(folder, 'storage'), path.join(folder, 'storage', ...object.file.split('/')));
+    const file = objectFilePath(path.join(folder, 'storage'), object.bucket, object.key);
     const bytes = readFileSync(file);
     if (crypto.createHash('sha256').update(bytes).digest('hex') !== object.sha256) {
       throw new Error('Storage checksum failed: ' + object.bucket + '/' + object.key);
