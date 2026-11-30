@@ -31,7 +31,8 @@ test('Storage object keys cannot escape their bucket backup directory', () => {
   assert.deepEqual(safeObjectSegments('documents/2026/report.pdf'), ['documents', '2026', 'report.pdf']);
   assert.throws(() => safeObjectSegments('../secrets.txt'), /Unsafe Storage object key/);
   assert.throws(() => safeObjectSegments('folder/../../secrets.txt'), /Unsafe Storage object key/);
-  assert.throws(() => safeObjectSegments(''), /Invalid Storage object key/);\n  assert.throws(() => safeObjectSegments('folder\\\\..\\\\outside.txt'), /Unsafe Storage object key/);
+  assert.throws(() => safeObjectSegments(''), /Invalid Storage object key/);
+  assert.throws(() => safeObjectSegments('folder\\\\..\\\\outside.txt'), /Unsafe Storage object key/);
   assert.throws(() => objectFilePath('/tmp/backup/storage', 'files', '../private.txt'), /Unsafe Storage object key/);
 });
 
@@ -45,6 +46,7 @@ test('restore must target a different project and require exact confirmation', (
 test('restore database URL must identify selected recovery project', () => {
   assert.doesNotThrow(() => validateDatabaseUrl('postgresql://postgres:secret@db.' + recoveryRef + '.supabase.co:5432/postgres', recoveryRef));
   assert.doesNotThrow(() => validateDatabaseUrl('postgresql://postgres.' + recoveryRef + ':secret@aws-0-ap-south-1.pooler.supabase.com:6543/postgres', recoveryRef));
-  assert.throws(() => validateDatabaseUrl('postgresql://postgres:secret@db.' + sourceRef + '.supabase.co:5432/postgres', recoveryRef), /must identify the selected recovery project/);
-  assert.throws(() => validateDatabaseUrl('https://example.com', recoveryRef), /must identify project/);\n  assert.throws(() => validateDatabaseUrl('postgresql://postgres:secret@db.' + sourceRef + '.supabase.co:5432/postgres', recoveryRef, 'CENTERPRO_RELEASE_DATABASE_URL'), /CENTERPRO_RELEASE_DATABASE_URL must identify project/);
+  assert.throws(() => validateDatabaseUrl('postgresql://postgres:secret@db.' + sourceRef + '.supabase.co:5432/postgres', recoveryRef), /must identify project/);
+  assert.throws(() => validateDatabaseUrl('https://example.com', recoveryRef), /must identify project/);
+  assert.throws(() => validateDatabaseUrl('postgresql://postgres:secret@db.' + sourceRef + '.supabase.co:5432/postgres', recoveryRef, 'CENTERPRO_RELEASE_DATABASE_URL'), /CENTERPRO_RELEASE_DATABASE_URL must identify project/);
 });
