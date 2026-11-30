@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import os from 'node:os';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import crypto from 'node:crypto';
 import {
   assertProjectUrl,
   assertInside,
@@ -9,7 +12,9 @@ import {
   objectFilePath,
   assertRestoreTarget,
   validateDatabaseUrl,
-  createDumpArgs
+  createDumpArgs,
+  assertStorageManifestComplete,
+  assertEmptyTargetOutput
 } from '../scripts/production-backup.mjs';
 
 const sourceRef = 'acypuejhaisnfnmsofda';
@@ -70,4 +75,49 @@ test('Supabase CLI dump arguments use --db-url and preserve dump modes', () => {
   assert.deepEqual(createDumpArgs(databaseUrl, 'data.sql', ['--data-only', '--use-copy']), [
     'db', 'dump', '--db-url', databaseUrl, '--data-only', '--use-copy', '-f', 'data.sql'
   ]);
+});
+
+
+test('Storage manifest must match every backed-up object file exactly', () => {
+  const temp = mkdtempSync(path.join(os.tmpdir(), 'centerpro-backup-manifest-'));
+  const storageRoot = path.join(temp, 'storage');
+  try {
+    const objectBytes = Buffer.from('file-content');
+    const file = objectFilePath(storageRoot, 'private-bucket', 'docs/statement.pdf');
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, objectBytes);
+    const relativeFile = path.relative(storageRoot, file).split(path.sep).join('/');
+    const manifest = {
+      buckets: [{ name: 'private-bucket' }],
+      objects: [{
+        bucket: 'private-bucket',
+        key: 'docs/statement.pdf',
+        file: relativeFile,
+        bytes: objectBytes.length,
+        sha256: crypto.createHash('sha256').update(objectBytes).digest('hex')
+      }]
+    };
+
+    assert.doesNotThrow(() => assertStorageManifestComplete(storageRoot, manifest));
+    assert.throws(
+      () => assertStorageManifestComplete(storageRoot, { ...manifest, objects: [] }),
+      /Storage file is missing from manifest/
+    );
+    assert.throws(
+      () => assertStorageManifestComplete(storageRoot, { buckets: [], objects: manifest.objects }),
+      /unknown bucket/
+    );
+    assert.throws(
+      () => assertStorageManifestComplete(storageRoot, { ...manifest, objects: [...manifest.objects, ...manifest.objects] }),
+      /Duplicate Storage object/
+    );
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+});
+
+test('restore preflight only allows a confirmed empty public schema', () => {
+  assert.doesNotThrow(() => assertEmptyTargetOutput('empty\\n'));
+  assert.throws(() => assertEmptyTargetOutput('occupied\\n'), /public schema is not empty/);
+  assert.throws(() => assertEmptyTargetOutput(''), /public schema is not empty/);
 });
