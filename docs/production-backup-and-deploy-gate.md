@@ -7,7 +7,7 @@ Supabase Free does not include managed daily database backups. This utility writ
 - Storage bucket settings and the Storage objects found during the backup.
 - A manifest and SHA-256 checksums.
 
-The Supabase CLI deliberately excludes platform-managed schemas (including Auth and Storage) and extension-owned objects. This is not a complete project snapshot: Auth users/configuration, extension installation/configuration, Storage RLS policies, project settings, secrets, Edge Functions, and other platform configuration must be handled separately.
+The Supabase CLI deliberately excludes platform-managed schemas (including Auth and Storage) and extension-owned objects. This is not a complete project snapshot: Auth users/configuration, extension installation/configuration, Storage RLS policies, project settings, secrets, Edge Functions, and other platform configuration must be handled separately. Passwords for custom database roles are not included in the role dump and must be set separately on the recovery project.
 
 The database exports (roles, schema, data) and Storage downloads happen as separate operations; this is not a single point-in-time snapshot. For a consistent recovery point, schedule the backup during a quiet period and pause application writes/uploads until the command finishes.
 
@@ -68,7 +68,7 @@ Then run:
 vercel env run -e production -- npm run db:restore:prod -- .\backups\production\<timestamp>
 ~~~
 
-Restore writes roles, schema, data, bucket settings, and files to the recovery project. It does not delete files that already exist there. The project-level Storage upload limit and bucket restrictions can prevent a restore when the recovery project has lower limits than the source. Verify bucket settings, RLS policies, Auth, extensions, secrets, Edge Functions, and real application flows before using the recovery project.
+Restore writes roles, schema, data, bucket settings, and files to the recovery project. Before importing the schema it revokes default table grants to `anon` and `authenticated` in `public`, following Supabase's CLI restore guidance. It does not delete files that already exist there. The project-level Storage upload limit and bucket restrictions can prevent a restore when the recovery project has lower limits than the source. Verify bucket settings, RLS policies, Auth, extensions, secrets, Edge Functions, and real application flows before using the recovery project.
 
 A successful checksum verification proves the local backup files have not changed; it does not prove that the database and Storage can be restored. Recovery is not validated until the restore has been tested on a separate project.
 
