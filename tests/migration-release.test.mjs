@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -168,7 +168,7 @@ test('offline migration planning stays local and production builds use the stand
   assert.equal(pkg.scripts['db:backup:verify'], undefined);
   assert.equal(pkg.scripts['db:backup:prod'], 'node scripts/production-backup.mjs backup');
   assert.equal(pkg.scripts['db:restore:prod'], 'node scripts/production-backup.mjs restore');
-  assert.equal(require('node:fs').existsSync(path.join(root, 'scripts/production-build-gate.mjs')), false);
+  assert.equal(existsSync(path.join(root, 'scripts/production-build-gate.mjs')), false);
 });
 
 test('database lock contention rejects operation before baseline or apply', async () => {
