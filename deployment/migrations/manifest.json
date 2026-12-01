@@ -326,6 +326,11 @@
       "file_name": "067_shared_bank_catalog.sql",
       "sha256": "7faac7d07b91a459c17b7886cea59086b0c6761c72516baec0b43516db934a13",
       "kind": "migration"
+    },
+    {
+      "file_name": "068_drying_fifo_auto_consumption.sql",
+      "sha256": "136064b58c82da07ac7f1795251fe740f90fae26c50130186a26c9d9fa5c472a",
+      "kind": "migration"
     }
   ]
 }
