@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const migration=fs.readFileSync('supabase/migrations/068_manufacturing_bom_categories.sql','utf8');
+const editor=fs.readFileSync('app/dashboard/manufacturing/recipes/bom-editor.tsx','utf8');
+const page=fs.readFileSync('app/dashboard/manufacturing/recipes/page.tsx','utf8');
+const data=fs.readFileSync('app/dashboard/manufacturing/data.ts','utf8');
+for(const fragment of ['create table public.manufacturing_bom_categories','organization_id uuid not null references public.organizations','create unique index manufacturing_bom_categories_org_name','add column category_id uuid','public.assert_business_operation(\'manufacturing\')','public.manufacturing_bom_access(p_recipe_id)','grant execute on function public.list_manufacturing_bom_categories() to authenticated','grant execute on function public.save_manufacturing_bom_category(uuid,text,boolean) to authenticated','grant execute on function public.set_manufacturing_bom_category(uuid,uuid) to authenticated'])assert.ok(migration.includes(fragment),'Missing migration contract: '+fragment);
+for(const fragment of ['Search BOM name, code or finished product','Finished product category','BoM category filter','Manage BoM categories','save_manufacturing_bom_category','set_manufacturing_bom_category','Deactivate','filteredBoms.map'])assert.ok(editor.includes(fragment),'Missing catalogue UI: '+fragment);
+assert.ok(page.includes('loadManufacturingBomCategories'));
+assert.ok(data.includes('list_manufacturing_bom_categories'));
+console.log('PASS BoM catalogue search, finished-product category filter, tenant-scoped BoM category management and guarded category assignment contracts.');
