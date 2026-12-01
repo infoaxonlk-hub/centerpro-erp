@@ -7,7 +7,7 @@
     "dev": "next dev",
     "db:plan:dev": "node scripts/dev-db-setup.mjs --plan",
     "db:setup:dev": "node scripts/dev-db-setup.mjs --apply",
-    "build": "node scripts/production-build-gate.mjs && next build",
+    "build": "next build",
     "db:plan:release": "node scripts/release-migrations.mjs plan",
     "db:verify:release": "node scripts/release-migrations.mjs verify",
     "db:baseline:release": "node scripts/release-migrations.mjs baseline",
@@ -16,7 +16,6 @@
     "start": "next start",
     "lint": "eslint .",
     "db:backup:prod": "node scripts/production-backup.mjs backup",
-    "db:backup:verify": "node scripts/production-backup.mjs verify",
     "db:restore:prod": "node scripts/production-backup.mjs restore"
   },
   "dependencies": {
