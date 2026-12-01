@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const migration=fs.readFileSync('supabase/migrations/068_manufacturing_bom_categories.sql','utf8');
+const migration=fs.readFileSync('supabase/migrations/073_manufacturing_bom_categories.sql','utf8');
 const editor=fs.readFileSync('app/dashboard/manufacturing/recipes/bom-editor.tsx','utf8');
 const page=fs.readFileSync('app/dashboard/manufacturing/recipes/page.tsx','utf8');
 const data=fs.readFileSync('app/dashboard/manufacturing/data.ts','utf8');
