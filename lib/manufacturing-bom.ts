@@ -2,6 +2,7 @@ export type BomComponent={id:string;product_id:string;quality_id:string;quantity
 export type BomByproduct={id:string;product_id:string;quality_id:string;quantity:number|string;unit:string;destination_center_id:string;destination_location_id:string;cost_share_percent:number|string;sequence:number;product_name?:string;quality_name?:string;destination_name?:string};
 export type BomOperation={id:string;name:string;planned_quantity:number|string;cost_basis:'per_kg'|'per_hour'|'per_batch';cost_rate:number|string;sequence:number};
 export type ManufacturingBomCategory={id:string;organization_id:string;name:string;is_active:boolean;created_at:string;updated_at:string};
+export type ManufacturingBomCategory={id:string;organization_id:string;name:string;is_active:boolean;created_at:string;updated_at:string};
 export type ManufacturingBom={id:string;recipe_code:string;name:string;process_type:'milling'|'drying'|'packing';rice_variety:string;is_active:boolean;revision:number;
  finished_product_id:string|null;finished_quality_id:string|null;finished_quantity:number|string|null;finished_unit:string|null;finished_cost_share:number|string;
  production_center_id:string|null;source_location_id:string|null;destination_center_id:string|null;destination_location_id:string|null;package_size_kg:number|string|null;
