@@ -397,18 +397,9 @@ async function restore() {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (mode === 'backup') backup().catch(error => { console.error(error.message); process.exitCode = 1; });
-  else if (mode === 'verify') {
-    try {
-      const folder = resolveBackupFolder(process.argv[3]);
-      const result = readAndVerifyBackup(folder, sourceRef);
-      console.log('Verified ' + Object.keys(result.sums).length + ' files and ' + result.manifest.objects.length + ' Storage objects.');
-    } catch (error) {
-      console.error(error.message);
-      process.exitCode = 1;
-    }
-  } else if (mode === 'restore') restore().catch(error => { console.error(error.message); process.exitCode = 1; });
+  else if (mode === 'restore') restore().catch(error => { console.error(error.message); process.exitCode = 1; });
   else {
-    console.error('Usage: node scripts/production-backup.mjs backup|verify|restore [backup-folder]');
+    console.error('Usage: node scripts/production-backup.mjs backup|restore [backup-folder]');
     process.exitCode = 2;
   }
 }
