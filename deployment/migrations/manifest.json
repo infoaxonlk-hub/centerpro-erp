@@ -326,6 +326,21 @@
       "file_name": "067_shared_bank_catalog.sql",
       "sha256": "7faac7d07b91a459c17b7886cea59086b0c6761c72516baec0b43516db934a13",
       "kind": "migration"
+    },
+    {
+      "file_name": "070_water_treatment_module.sql",
+      "sha256": "2c2f316baa9d9f624fe6f0b51bf5015459e7b3bbaaac118862fa5e48da0842eb",
+      "kind": "migration"
+    },
+    {
+      "file_name": "071_water_treatment_plants.sql",
+      "sha256": "4feaf8e2da13936185a89fd7ded570150c3c9ea7748bb905f87241a26dee124e",
+      "kind": "migration"
+    },
+    {
+      "file_name": "072_water_treatment_rls_access_fix.sql",
+      "sha256": "8edaae221e2d6100fed785a2a22e0932321cfffd123817101bb8dfd3f48d4ae6",
+      "kind": "migration"
     }
   ]
 }

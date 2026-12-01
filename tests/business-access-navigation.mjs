@@ -55,7 +55,7 @@ for(const item of registry.businessModules){
  if("parent" in item)assert.equal(registry.moduleEnabled(item.key,["dashboard",item.key]),false);
 }
 const read=filename=>fs.readFileSync(path.resolve(root,filename),"utf8");
-const schema=["045_business_access_schema.sql","052_manufacturing_module.sql","058_farm_services.sql"].map(name=>read("supabase/migrations/"+name)).join("\n");
+const schema=["045_business_access_schema.sql","052_manufacturing_module.sql","058_farm_services.sql","070_water_treatment_module.sql"].map(name=>read("supabase/migrations/"+name)).join("\n");
 for(const key of registry.moduleKeys)assert.ok(schema.includes("'"+key+"'"),"DB catalogue must contain "+key);
 assert.match(read("app/dashboard/restricted/page.tsx"),/Module Access Restricted/);
 assert.match(read("app/dashboard/restricted/page.tsx"),/This module is not available for your business\. Please contact InfoAxon to enable access\./);
@@ -76,3 +76,10 @@ assert.ok(adminHtml.includes('disabled=""'));
 adminHtml=renderToStaticMarkup(React.createElement(BusinessAdminAccess,{admins:[admin],enabledModules:["dashboard","audit","sales"],disabled:true,onGrant(){}}));
 assert.ok(adminHtml.includes('disabled=""'));
 console.log("PASS administrator access UI distinguishes business entitlements from missing user permissions and disables duplicate/read-only grants");
+
+const waterTreatmentNav = { href: "/dashboard/water-treatment", permission: "water_treatment", hideWhenDisabled: true };
+assert.equal(canSeeNavigation(waterTreatmentNav, ["dashboard", "water_treatment"], true, ["dashboard", "inventory", "water_treatment"]), true);
+assert.equal(canSeeNavigation(waterTreatmentNav, ["dashboard"], true, ["dashboard", "inventory", "water_treatment"]), false);
+assert.equal(registry.moduleEnabled("water_treatment", ["dashboard", "water_treatment"]), false);
+assert.equal(registry.moduleEnabled("water_treatment", ["dashboard", "inventory", "water_treatment"]), true);
+console.log("PASS Water Treatment navigation respects its Inventory parent entitlement and hides when disabled");
