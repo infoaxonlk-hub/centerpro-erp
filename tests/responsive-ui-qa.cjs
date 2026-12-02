@@ -62,3 +62,13 @@ assert(creditStyles.includes("min-height:44px") && creditStyles.includes("width:
 assert(creditStyles.includes("font-size:16px"), "Credit select controls must use readable mobile text");
 assert(creditStyles.includes("@media(max-width:360px)"), "Credit summary cards must stack on narrow phones");
 assert(creditStyles.includes("overflow-wrap:anywhere"), "Credit payment actions must not overflow narrow cards");
+
+const stockView = read("app/dashboard/stock/stock-view.tsx");
+const stockCards = read("app/dashboard/stock/stock-cards.css");
+assert(stockView.includes('className="panel stock-lot-filter-panel"'), "Stock lot filters need a dedicated responsive panel");
+assert(stockView.includes('className="form-grid stock-lot-filter-grid"'), "Stock lot filters need their own responsive grid");
+assert(stockCards.includes(".stock-lot-filter-grid{"), "Stock lot filter grid styles are missing");
+assert(stockCards.includes("grid-template-columns:repeat(2,minmax(0,1fr))"), "Lot filters should remain two columns on desktop");
+assert(stockCards.includes("grid-template-columns:minmax(0,1fr)"), "Lot filters must stack on mobile");
+assert(stockCards.includes("width:100%") && stockCards.includes("min-height:46px"), "Lot filter controls must be full-width and touch-friendly");
+assert(stockCards.includes("font-size:16px"), "Lot filter controls must use readable mobile text");
