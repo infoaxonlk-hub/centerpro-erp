@@ -46,3 +46,9 @@ const layout = read("app/layout.tsx");
 assert(layout.includes('import "./responsive-lists.css";'), "Global responsive list stylesheet is not loaded");
 
 console.log("Responsive UI static QA passed: shared breakpoints, touch targets and 13 key list/report screens.");
+
+const masterStyles = read("app/masters.css");
+const masterManager = read("app/dashboard/masters/masters-manager.tsx");
+assert(masterManager.includes('className="segmented master-tabs"'), "Master tabs must use the equal-width layout");
+assert(masterStyles.includes("grid-template-columns: repeat(3, minmax(0, 1fr))"), "Master tabs must use three equal, shrinkable columns");
+assert(masterStyles.includes("text-overflow: ellipsis"), "Long tab labels must not overflow the mobile tab bar");
