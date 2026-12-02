@@ -75,9 +75,11 @@ assert(!stockView.includes("stock-lot-filter-panel"), "Separate lot filter panel
 assert(stockCards.includes(".stock-description summary"), "Collapsible stock description needs visible toggle styling");
 assert(stockCards.includes(".stock-filter-panel .stock-filters"), "Lot view filter must use the existing responsive filter grid");
 
-assert(stockView.includes('className="stock-view-actions"'), "Stock view selector must have a separate row above stock results");
-assert(stockView.includes('className="stock-view-menu"'), "Stock view selector must be a button-style menu");
-assert(stockView.includes('aria-pressed={view===option.value}'), "Stock view menu must expose the selected view accessibly");
+assert(stockView.includes('className="stock-view-actions"'), "Stock view selector must use a separate icon button group");
+assert(stockView.includes('LayoutGrid') && stockView.includes('Table') && stockView.includes('BarChart3') && stockView.includes('Activity'), "Stock view buttons need meaningful icons for cards, table, graph and FSN");
+assert(stockView.includes('title={option.label}') && stockView.includes('aria-label={option.label}'), "Stock view icon buttons need accessible names and tooltips");
+assert(stockView.includes('aria-pressed={view===option.value}'), "Selected stock view must be exposed accessibly");
+assert(!stockView.includes("stock-view-menu"), "Text dropdown stock view menu should be removed");
 assert(!stockView.includes('className="stock-view-picker"'), "Inline stock view dropdown should be removed");
-assert(stockCards.includes(".stock-view-menu>summary"), "Stock view menu trigger needs button styling");
-assert(stockCards.includes(".stock-view-menu-options button[aria-pressed=\"true\"]"), "Selected stock view option needs a visible state");
+assert(stockCards.includes(".stock-view-icon-button"), "Stock view icon buttons need their own styling");
+assert(stockCards.includes(".stock-view-icon-button.selected"), "Selected stock view icon needs a visible active state");
