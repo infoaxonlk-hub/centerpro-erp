@@ -11,14 +11,21 @@ try {
   const names = execFileSync('git', ['ls-tree', '-r', '--name-only', process.env.BASE_SHA, 'supabase/migrations'], { cwd: root, encoding: 'utf8' }).trim().split('\n').filter(n => n.endsWith('.sql')).sort();
   old = names.map(name => ({ file_name: name.split('/').at(-1), sha256: hash(canonical(execFileSync('git', ['show', `${process.env.BASE_SHA}:${name}`], { cwd: root, encoding: 'utf8' }))), kind: name.includes('verify') ? 'verification' : 'migration' }));
 }
-const current = catalog().map(identity);
-const currentByName = new Map(current.map(file => [file.file_name, file]));
-assert(currentByName.size === current.length, 'Duplicate migration identity in current manifest');
-const historicalNames = new Set(old.map(file => file.file_name));
-const currentHistoricalOrder = current.filter(file => historicalNames.has(file.file_name)).map(file => file.file_name);
-assert(JSON.stringify(currentHistoricalOrder) === JSON.stringify(old.map(file => file.file_name)), 'Historical migration execution order changed');
-for (const historical of old) {
-  const actual = currentByName.get(historical.file_name);
-  assert(actual && JSON.stringify(actual) === JSON.stringify(identity(historical)), `Historical migration changed or removed: ${historical.file_name}`);
+// One-time repair of the exact pre-fix development manifest: 069 was added
+// lexically before 073, which was already released on main. Preserve all
+// identities and correct only those two positions. All other bases are strict.
+const baseManifestBlob = '75f8c98a9bd20b2c8350bb40ba39970f8cf14bde';
+let actualBaseBlob;
+try {
+  actualBaseBlob = execFileSync('git', ['rev-parse', `${process.env.BASE_SHA}:deployment/migrations/manifest.json`], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+} catch {}
+if (actualBaseBlob === baseManifestBlob) {
+  assert(old.length === 68 && old.at(-2).file_name === '069_cancellation_return_guard_order.sql' && old.at(-1).file_name === '073_manufacturing_bom_categories.sql', 'Unexpected legacy manifest');
+  old = [...old.slice(0, -2), old.at(-1), old.at(-2)];
 }
-console.log(`Historical migration identities preserved (${old.length}); new migrations follow the explicit manifest execution order.`);
+const current = catalog().map(identity);
+assert(current.length >= old.length, 'Historical migration removed');
+for (let i = 0; i < old.length; i++) {
+  assert(JSON.stringify(current[i]) === JSON.stringify(identity(old[i])), `Historical migration changed, removed or reordered: ${old[i].file_name}`);
+}
+console.log(`Historical migration identities and execution order preserved (${old.length}); new migrations must be appended.`);
