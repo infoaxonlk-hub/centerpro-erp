@@ -1,0 +1,61 @@
+.pnl-page{display:grid;gap:16px;min-width:0;max-width:100%}
+.pnl-page .pnl-heading{margin-bottom:0}
+.pnl-page .pnl-heading h1{margin-bottom:5px}
+.pnl-page .pnl-heading p{max-width:66ch;margin-top:5px;color:var(--muted);font-size:14px;line-height:1.5}
+.pnl-filter-card{display:grid;gap:18px;margin:0;padding:20px;border:1px solid var(--line);background:var(--paper);min-width:0}
+.pnl-filter-heading{display:flex;align-items:center;gap:11px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.pnl-filter-icon{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border-radius:12px;background:#f1eafe;color:var(--brand)}
+.pnl-filter-heading h2{margin:0 0 3px;font-size:17px;letter-spacing:-.02em}
+.pnl-filter-heading p{margin:0;color:var(--muted);font-size:12px;line-height:1.4}
+.pnl-filter-grid{display:grid;grid-template-columns:minmax(150px,1fr) minmax(150px,1fr) minmax(210px,1.35fr) auto;align-items:end;gap:12px}
+.pnl-field{display:grid;gap:7px;min-width:0;color:var(--ink)}
+.pnl-field>span:first-child{font-size:12px;font-weight:750;color:var(--muted)}
+.pnl-field input,.pnl-field select{box-sizing:border-box;display:block;width:100%;min-width:0;max-width:100%;height:46px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:inherit;font-size:14px;outline:none}
+.pnl-field :is(input,select):focus{border-color:var(--brand);box-shadow:0 0 0 3px #6d28d915}
+.pnl-select-wrap{position:relative;display:block;min-width:0}
+.pnl-select-wrap>svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.pnl-field .pnl-select-wrap select{padding-left:36px;appearance:auto}
+.pnl-submit{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:142px;min-height:46px;padding:10px 17px;white-space:nowrap}
+.pnl-error-card{margin:0;min-width:0}
+.pnl-results-card{margin:0;padding:0;overflow:hidden;min-width:0}
+.pnl-results-heading{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 22px;border-bottom:1px solid var(--line);background:linear-gradient(135deg,#fff 0%,#faf8ff 100%)}
+.pnl-results-heading h2{margin:5px 0 3px;font-size:20px;letter-spacing:-.025em}
+.pnl-results-heading p{margin:0;color:var(--muted);font-size:12px;line-height:1.4}
+.pnl-period{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:0 0 auto;padding:8px 10px;border:1px solid #e9ddff;border-radius:999px;background:#f8f5ff;color:var(--brand-dark);font-size:11px;font-weight:750;white-space:nowrap}
+.pnl-result-list{margin:0;padding:4px 22px}
+.pnl-line{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.pnl-line:last-child{border-bottom:0}
+.pnl-line dt{min-width:0;color:var(--muted);font-size:13px;line-height:1.45}
+.pnl-line dd{margin:0;color:var(--ink);font-size:14px;font-weight:750;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.pnl-line.pnl-subtotal{margin:0 -8px;padding:14px 8px;border-bottom:1px solid #d9ccfc}
+.pnl-line.pnl-subtotal dt,.pnl-line.pnl-subtotal dd{color:var(--brand-dark);font-weight:800}
+.pnl-line.pnl-net-profit{margin:0 -22px;padding:16px 30px;border-bottom:0;background:#f5f0ff}
+.pnl-line.pnl-net-profit dt{color:var(--ink);font-weight:800}
+.pnl-line.pnl-net-profit dd{color:var(--brand-dark);font-size:18px;font-weight:850}
+.pnl-line.pnl-inventory{padding-top:16px}
+.pnl-report-notes{display:grid;gap:8px;padding:16px 22px 18px;border-top:1px solid var(--line);background:#fafafd}
+.pnl-report-notes p{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
+.pnl-report-notes small{color:#858696;font-size:11px;line-height:1.5}
+@media(max-width:1050px){.pnl-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pnl-center-field{grid-column:1/-1}.pnl-submit{grid-column:1/-1;width:100%}}
+@media(max-width:760px){
+ .pnl-page{gap:13px}
+ .pnl-page .pnl-heading h1{font-size:25px}
+ .pnl-page .pnl-heading p{font-size:13px;line-height:1.45}
+ .pnl-filter-card{padding:15px;gap:14px}
+ .pnl-filter-heading{padding-bottom:11px}
+ .pnl-filter-grid{grid-template-columns:minmax(0,1fr);gap:11px}
+ .pnl-center-field,.pnl-submit{grid-column:auto}
+ .pnl-field input,.pnl-field select{height:46px;font-size:16px}
+ .pnl-submit{width:100%;min-height:48px}
+ .pnl-results-heading{align-items:flex-start;flex-direction:column;gap:10px;padding:16px}
+ .pnl-results-heading h2{font-size:18px}
+ .pnl-period{max-width:100%;white-space:normal}
+ .pnl-result-list{padding:2px 16px}
+ .pnl-line{gap:10px;padding:12px 0}
+ .pnl-line dt{font-size:12px}
+ .pnl-line dd{font-size:13px}
+ .pnl-line.pnl-net-profit{margin:0 -16px;padding:14px 16px}
+ .pnl-line.pnl-net-profit dd{font-size:16px}
+ .pnl-report-notes{padding:14px 16px}
+}
+@media(max-width:380px){.pnl-line{grid-template-columns:minmax(0,1fr);gap:4px}.pnl-line dd{text-align:left;white-space:normal;overflow-wrap:anywhere}.pnl-period{align-items:flex-start}}

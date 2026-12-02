@@ -175,3 +175,112 @@
   .sales-pos-full .split-payment-grid { grid-template-columns: minmax(0,1fr); }
   .sales-pos-full .split-payment-grid .wide { grid-column: 1 / -1; }
 }
+
+/* Compact page-intro descriptions across ERP screens while retaining their full text. */
+@media screen and (max-width:760px){
+ .app-shell .page-content .page-heading>div:first-child>p{
+  margin-top:4px;
+  max-width:62ch;
+  font-size:13px;
+  line-height:1.45;
+  overflow-wrap:anywhere;
+ }
+}
+
+/* Reduce header icon controls on phones while preserving their touch target and badge. */
+@media screen and (max-width:600px) {
+  .app-shell .topbar-actions .notification-bell .bell-button,
+  .app-shell .topbar-actions #appearance-settings-slot .appearance-icon-button {
+    box-sizing:border-box;
+    display:grid;
+    place-items:center;
+    width:38px;
+    min-width:38px;
+    height:38px;
+    min-height:38px;
+    padding:0;
+    border-radius:10px;
+  }
+  .app-shell .topbar-actions .notification-bell .bell-button > svg,
+  .app-shell .topbar-actions #appearance-settings-slot .appearance-icon-button > svg {
+    width:18px;
+    height:18px;
+    stroke-width:2;
+  }
+  .app-shell .topbar-actions .notification-bell .bell-button {
+    position:relative;
+  }
+}
+
+/* Compact text actions in the top bar with a meaningful visual cue. */
+@media screen and (max-width:600px) {
+  .app-shell .topbar-actions > .topbar-business-link,
+  .app-shell .topbar-actions form .topbar-signout {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    min-height:38px;
+    padding:7px 9px;
+    border-radius:10px;
+    font-size:12px;
+    line-height:1.2;
+    white-space:nowrap;
+  }
+  .app-shell .topbar-actions :is(.topbar-business-link,.topbar-signout) svg {
+    flex:0 0 16px;
+    width:16px;
+    height:16px;
+  }
+}
+
+/* Keep Businesses and Sign out as icon-only controls on mobile; labels remain
+   available to screen readers and through the title tooltip. */
+@media screen and (max-width:600px) {
+  .app-shell .topbar-actions > .topbar-business-link,
+  .app-shell .topbar-actions form .topbar-signout {
+    box-sizing:border-box;
+    display:inline-grid;
+    place-items:center;
+    flex:0 0 38px;
+    width:38px;
+    min-width:38px;
+    max-width:38px;
+    height:38px;
+    min-height:38px;
+    padding:0;
+    gap:0;
+    overflow:hidden;
+    border-radius:10px;
+  }
+  .app-shell .topbar-actions .topbar-business-link > svg,
+  .app-shell .topbar-actions form .topbar-signout > svg {
+    width:18px;
+    height:18px;
+    flex:0 0 18px;
+  }
+  .app-shell .topbar-actions .topbar-action-label,
+  .app-shell .topbar-actions form .action-submit-label {
+    position:absolute;
+    width:1px;
+    height:1px;
+    padding:0;
+    margin:-1px;
+    overflow:hidden;
+    clip:rect(0,0,0,0);
+    white-space:nowrap;
+    border:0;
+  }
+  .app-shell .topbar > div:first-child {
+    min-width:0;
+    max-width:100%;
+  }
+  .app-shell .topbar > div:first-child > strong,
+  .app-shell .topbar > div:first-child > small {
+    display:block;
+    min-width:0;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+}
