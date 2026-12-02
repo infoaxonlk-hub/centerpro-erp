@@ -27,3 +27,17 @@
 .stock-explorer .stock-view-icon-button:focus-visible{outline:3px solid #c4b5fd;outline-offset:3px}
 @media(max-width:760px){.stock-explorer .stock-view-actions{justify-content:flex-start;margin:8px 0 10px;gap:8px}.stock-explorer .stock-view-icon-button{flex-basis:46px;width:46px;height:46px}}
 @media(max-width:360px){.stock-explorer .stock-view-actions{display:grid;grid-template-columns:repeat(4,minmax(44px,1fr));width:100%}.stock-explorer .stock-view-icon-button{width:100%;min-width:0}}
+
+/* FSN filters and table must fit phone screens without horizontal panning. */
+@media(max-width:760px){
+ .stock-explorer .fsn-heading{grid-template-columns:minmax(0,1fr);gap:11px;align-items:stretch}
+ .stock-explorer .fsn-heading>div{grid-column:1/-1}
+ .stock-explorer .fsn-heading>div p{max-width:100%;margin-top:4px;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+ .stock-explorer .fsn-heading label{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;width:100%;min-width:0;font-size:13px}
+ .stock-explorer .fsn-heading :is(input,select){display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:auto;min-height:44px;padding:10px 12px;font-size:16px}
+ .stock-explorer .fsn-heading>button{width:100%;min-width:0;min-height:44px}
+ .stock-explorer .fsn-table-scroll.cp-responsive-table{overflow:visible!important}
+ .stock-explorer .fsn-table-scroll.cp-responsive-table table{min-width:0!important}
+ .stock-explorer .fsn-summary{gap:7px;margin:8px 0 12px}
+ .stock-explorer .fsn-summary span{padding:6px 10px;font-size:12px}
+}

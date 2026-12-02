@@ -175,3 +175,14 @@
   .sales-pos-full .split-payment-grid { grid-template-columns: minmax(0,1fr); }
   .sales-pos-full .split-payment-grid .wide { grid-column: 1 / -1; }
 }
+
+/* Compact page-intro descriptions across ERP screens while retaining their full text. */
+@media screen and (max-width:760px){
+ .app-shell .page-content .page-heading>div:first-child>p{
+  margin-top:4px;
+  max-width:62ch;
+  font-size:13px;
+  line-height:1.45;
+  overflow-wrap:anywhere;
+ }
+}

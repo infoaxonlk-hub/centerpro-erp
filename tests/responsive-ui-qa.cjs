@@ -83,3 +83,14 @@ assert(!stockView.includes("stock-view-menu"), "Text dropdown stock view menu sh
 assert(!stockView.includes('className="stock-view-picker"'), "Inline stock view dropdown should be removed");
 assert(stockCards.includes(".stock-view-icon-button"), "Stock view icon buttons need their own styling");
 assert(stockCards.includes(".stock-view-icon-button.selected"), "Selected stock view icon needs a visible active state");
+
+const stockChart = read("app/dashboard/stock/stock-chart.css");
+const responsiveLayout = read("app/responsive-layout.css");
+assert(stockView.includes('className="fsn-table-scroll cp-responsive-table"'), "FSN stock table must use responsive mobile cards");
+for (const label of ['data-label="Center"','data-label="Product"','data-label="Quality"','data-label="Movement class"','data-label="Sale orders"','data-label="Net sold"','data-label="On hand"','data-label="Last sale"']) {
+  assert(stockView.includes(label), "FSN mobile card is missing "+label);
+}
+assert(stockCards.includes(".stock-explorer .fsn-heading{grid-template-columns:minmax(0,1fr)"), "FSN filters must stack into one mobile column");
+assert(stockCards.includes(".stock-explorer .fsn-heading :is(input,select)"), "FSN date and period controls must have mobile sizing");
+assert(responsiveLayout.includes(".app-shell .page-content .page-heading>div:first-child>p"), "Common page descriptions need compact mobile typography");
+assert(stockChart.includes(".stock-transfer-form-heading>div>p"), "Stock transfer helper descriptions need compact mobile typography");
