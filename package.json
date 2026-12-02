@@ -14,7 +14,8 @@
     "db:apply:release": "node scripts/release-migrations.mjs apply",
     "test:migration-release": "node --test tests/migration-release.test.mjs",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test:responsive-ui": "node tests/responsive-ui-qa.cjs"
   },
   "dependencies": {
     "@supabase/ssr": "latest",

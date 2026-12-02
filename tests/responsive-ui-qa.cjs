@@ -1,0 +1,54 @@
+const fs = require("node:fs");
+const path = require("node:path");
+const root = path.resolve(__dirname, "..");
+const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
+const assert = (condition, message) => {
+  if (!condition) throw new Error(message);
+};
+
+const responsiveCss = read("app/responsive-lists.css");
+assert(responsiveCss.includes("@media screen and (max-width: 760px)"), "Missing mobile table-card breakpoint");
+assert(responsiveCss.includes(".cp-responsive-table tbody td::before"), "Missing field-label rendering");
+assert(responsiveCss.includes("content: attr(data-label)"), "Mobile cards must expose each column label");
+assert(responsiveCss.includes("min-height: 44px"), "Mobile action controls need touch-friendly height");
+assert(responsiveCss.includes("@media screen and (max-width: 420px)"), "Missing narrow-phone breakpoint");
+assert(responsiveCss.includes("@media print"), "Responsive list styles must preserve print layout");
+
+const screens = [
+  ["app/dashboard/purchases/page.tsx", ["purchase-list-table cp-responsive-table", 'data-label="PO"', 'data-label="Total"']],
+  ["app/dashboard/sales/sales-manager.tsx", ["cp-responsive-table", 'data-label="Sale / invoice"', 'data-label="Amount"']],
+  ["app/dashboard/manufacturing/workspace.tsx", ["manufacturing-table-wrap cp-responsive-table", 'data-label="Order"', 'data-label="Status"']],
+  ["app/dashboard/bill-requests/queue.tsx", ["cp-responsive-table", 'data-label="Reason"', 'data-label="Action"']],
+  ["app/dashboard/payment-reports/cheque-manager.tsx", ["cheque-table cp-responsive-table", 'data-label="Cheque date"', 'data-label="Update status"']],
+  ["app/dashboard/payment-reports/payment-reports.tsx", ["report-table cp-responsive-table", 'data-label="PO number"', 'data-label="Amount"']],
+  ["app/dashboard/payment-reports/split-report.tsx", ["report-table cp-responsive-table", 'data-label="PO"', 'data-label="Amount"']],
+  ["app/dashboard/bank/statement/page.tsx", ["bank-scroll cp-responsive-table", 'data-label="Date & time"', 'data-label="Running balance (LKR)"']],
+  ["app/dashboard/cash/ledger/page.tsx", ["cash-gl-scroll cp-responsive-table", 'data-label="Description"', 'data-label="Running balance (LKR)"']],
+  ["app/dashboard/expenses/expense-manager.tsx", ["table-panel cp-responsive-table", 'data-label="Payee"', 'data-label="Amount"']],
+  ["app/dashboard/returns/queue.tsx", ["table-panel cp-responsive-table", 'data-label="Return quantity"', 'data-label="Credit value"']],
+  ["components/product-catalog.tsx", ["table-panel cp-responsive-table", 'data-label="Product"', 'data-label="Details"']],
+  ["app/dashboard/masters/masters-manager.tsx", ["master-product-table cp-responsive-table", 'data-label="Product"', 'data-label="Quality / Grade"', 'data-label="Actions"', 'data-label="Description"']],
+  ["components/party-directory.tsx", ["cp-responsive-table", 'data-label="Outstanding"', 'data-label="Profile"']],
+];
+
+for (const [file, expected] of screens) {
+  const source = read(file);
+  for (const token of expected) {
+    assert(source.includes(token), file + " is missing responsive marker: " + token);
+  }
+}
+
+const mastersCss = read("app/masters.css");
+assert(mastersCss.includes(".segmented>:is(button,a)"), "Products, Categories and Suppliers tabs must share mobile sizing");
+assert(mastersCss.includes(".segmented>:is(button,a).selected"), "Selected master tab styling must apply to links and buttons");
+
+const layout = read("app/layout.tsx");
+assert(layout.includes('import "./responsive-lists.css";'), "Global responsive list stylesheet is not loaded");
+
+console.log("Responsive UI static QA passed: shared breakpoints, touch targets and 13 key list/report screens.");
+
+const masterStyles = read("app/masters.css");
+const masterManager = read("app/dashboard/masters/masters-manager.tsx");
+assert(masterManager.includes('className="segmented master-tabs"'), "Master tabs must use the equal-width layout");
+assert(masterStyles.includes("grid-template-columns: repeat(3, minmax(0, 1fr))"), "Master tabs must use three equal, shrinkable columns");
+assert(masterStyles.includes("text-overflow: ellipsis"), "Long tab labels must not overflow the mobile tab bar");

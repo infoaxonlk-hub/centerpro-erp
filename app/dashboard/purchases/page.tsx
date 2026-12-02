@@ -76,19 +76,19 @@ export default async function PurchasesPage({ searchParams }: { searchParams: Se
         </div>
       </details>
     </form>
-    <section className="panel table-panel purchase-list-table">
+    <section className="panel table-panel purchase-list-table cp-responsive-table">
       <div className="purchase-list-summary">{total === 0 ? "No purchase orders found" : `Showing ${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, total)} of ${total} purchase orders`}</div>
       <table><thead><tr><th>PO</th><th>Center</th><th>Supplier</th><th>Date</th><th>Payment</th><th>Status</th><th className="number">Total</th></tr></thead>
         <tbody>{(rows ?? []).map(r => {
           const c = one(r.centers);
           const supplierRow = one(r.suppliers);
           return <tr key={r.id}>
-            <td><Link href={`/dashboard/purchases/${r.id}`}><strong>{r.po_number}</strong></Link></td>
-            <td>{c?.code} · {c?.name}</td><td>{supplierRow?.name ?? "Cash purchase"}</td>
-            <td>{new Date(r.created_at).toLocaleString("en-LK", { timeZone: "Asia/Colombo" })}</td>
-            <td className="capitalize">{r.payment_method.replaceAll("_", " ")}</td>
-            <td><span className={`status ${r.status === "confirmed" ? "active" : "inactive"}`}>{r.status}</span></td>
-            <td className="number">{money.format(Number(r.total_amount))}</td>
+            <td data-label="PO" className="cp-record-primary"><Link href={`/dashboard/purchases/${r.id}`}><strong>{r.po_number}</strong></Link></td>
+            <td data-label="Center">{c?.code} · {c?.name}</td><td data-label="Supplier">{supplierRow?.name ?? "Cash purchase"}</td>
+            <td data-label="Date">{new Date(r.created_at).toLocaleString("en-LK", { timeZone: "Asia/Colombo" })}</td>
+            <td data-label="Payment" className="capitalize">{r.payment_method.replaceAll("_", " ")}</td>
+            <td data-label="Status"><span className={`status ${r.status === "confirmed" ? "active" : "inactive"}`}>{r.status}</span></td>
+            <td data-label="Total" className="number">{money.format(Number(r.total_amount))}</td>
           </tr>;
         })}{!rows?.length && <tr><td colSpan={7} className="table-empty">No purchase orders match these filters.</td></tr>}</tbody>
       </table>

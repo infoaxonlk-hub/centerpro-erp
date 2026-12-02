@@ -19,6 +19,7 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run test:migration-release
+      - run: npm run test:responsive-ui
       - run: npm run db:plan:release
       - name: Reject changes to established migration history
         if: github.event_name == 'pull_request'
