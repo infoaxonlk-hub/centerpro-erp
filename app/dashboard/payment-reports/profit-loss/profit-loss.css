@@ -28,6 +28,9 @@
 .pnl-line dt{min-width:0;color:var(--muted);font-size:13px;line-height:1.45}
 .pnl-line dd{margin:0;color:var(--ink);font-size:14px;font-weight:750;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 .pnl-line.pnl-subtotal{margin:0 -8px;padding:14px 8px;border-bottom:1px solid #d9ccfc}
+.pnl-line.pnl-recorded-expenses{margin:0 -8px;padding:14px 8px;border:1px solid #e5d7ff;border-left:4px solid var(--brand);border-radius:10px;background:#f8f4ff}
+.pnl-line.pnl-recorded-expenses dt{color:var(--brand-dark);font-weight:800}
+.pnl-line.pnl-recorded-expenses dd{color:var(--brand-dark);font-weight:850}
 .pnl-line.pnl-subtotal dt,.pnl-line.pnl-subtotal dd{color:var(--brand-dark);font-weight:800}
 .pnl-line.pnl-net-profit{margin:0 -22px;padding:16px 30px;border-bottom:0;background:#f5f0ff}
 .pnl-line.pnl-net-profit dt{color:var(--ink);font-weight:800}
