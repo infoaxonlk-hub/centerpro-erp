@@ -36,9 +36,12 @@ test('backup path resolver rejects paths outside backups/production', () => {
 test('Storage object keys cannot escape their bucket backup directory', () => {
   assert.deepEqual(safeObjectSegments('documents/2026/report.pdf'), ['documents', '2026', 'report.pdf']);
   assert.deepEqual(safeObjectSegments('docs/report:final.pdf'), ['docs', 'report:final.pdf']);
-  const encodedPath = objectFilePath('/tmp/backup/storage', 'bucket.name', 'docs/report:final.pdf');
-  assert.ok(encodedPath.includes(Buffer.from('bucket.name').toString('hex')));
-  assert.ok(!encodedPath.includes(':'));
+  const storageRoot = path.resolve(os.tmpdir(), 'backup', 'storage');
+  const encodedPath = objectFilePath(storageRoot, 'bucket.name', 'docs/report:final.pdf');
+  const relativePath = path.relative(storageRoot, encodedPath);
+  // Windows absolute paths contain a drive colon; only encoded object segments must be colon-free.
+  assert.deepEqual(relativePath.split(path.sep), ['bucket.name', 'docs', 'report:final.pdf'].map(segment => Buffer.from(segment).toString('hex')));
+  assert.ok(!relativePath.includes(':'));
   assert.throws(() => safeObjectSegments('../secrets.txt'), /Unsafe Storage object key/);
   assert.throws(() => safeObjectSegments('folder/../../secrets.txt'), /Unsafe Storage object key/);
   assert.throws(() => safeObjectSegments(''), /Invalid Storage object key/);
