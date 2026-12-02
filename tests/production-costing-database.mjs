@@ -73,6 +73,31 @@ assert.equal(Number((await db.query('select cogs_value from sales_order_lines wh
 const saleLine=(await db.query('select id from sales_order_lines where sales_order_id=$1',[sale])).rows[0].id;
 const ret=(await db.query("select request_bill_return('sale',$1,'Cost reversal',$2::jsonb) id",[sale,JSON.stringify([{line_id:saleLine,quantity:1}])])).rows[0].id;
 await db.query("select review_bill_return($1,true,'Approved')",[ret]);pnl=await report();assert.equal(pnl.revenue,0);assert.equal(pnl.cogs,0);
+ 
+// A partial approved sales return must remain protected from full bill cancellation.
+// The return creates an unapplied credit note for a cash sale; cancelling the
+// original cash receipt as well would double-reverse the customer's value.
+const guardedProduct=await product('RETURN_CANCEL_GUARD');
+await buy(guardedProduct,10,10,'RETURN-CANCEL-GUARD');
+const guardedSale=await sell(guardedProduct,10,20);
+const guardedSaleLine=(await db.query('select id from sales_order_lines where sales_order_id=$1',[guardedSale])).rows[0].id;
+const guardedReturn=(await db.query("select request_bill_return('sale',$1,'Partial return before cancellation',$2::jsonb) id",[guardedSale,JSON.stringify([{line_id:guardedSaleLine,quantity:3}])])).rows[0].id;
+await db.query("select review_bill_return($1,true,'Approved')",[guardedReturn]);
+const beforeGuardedCancel=await report();
+assert.equal(beforeGuardedCancel.revenue,140);
+assert.equal(beforeGuardedCancel.cogs,30);
+const guardedCancel=(await db.query("select request_bill_cancellation('sale',$1,'Cancellation after partial return') id",[guardedSale])).rows[0].id;
+await assert.rejects(
+  ()=>db.query("select review_bill_cancellation($1,true,'Approved')",[guardedCancel]),
+  /Resolve pending or approved return requests before cancelling this bill/
+);
+assert.equal((await db.query('select status from sales_orders where id=$1',[guardedSale])).rows[0].status,'confirmed');
+assert.equal((await db.query('select status from bill_cancel_requests where id=$1',[guardedCancel])).rows[0].status,'pending');
+assert.equal((await db.query("select count(*)::int n from stock_movements where reference_type='sale_cancellation' and reference_id=$1",[guardedCancel])).rows[0].n,0);
+const afterGuardedCancel=await report();
+assert.equal(afterGuardedCancel.revenue,beforeGuardedCancel.revenue);
+assert.equal(afterGuardedCancel.cogs,beforeGuardedCancel.cogs);
+
 // One recorded labor expense replaces, rather than adds to, the configured rate.
 const category=(await db.query("insert into expense_categories(organization_id,code,name) values($1,'PROD','Production') returning id",[org])).rows[0].id;
 const expense=async amount=>(await db.query("select create_center_expense($1,$2,current_date,'Mill service',$3,'credit') id",[center,category,amount])).rows[0].id;
