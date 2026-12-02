@@ -77,6 +77,7 @@ await db.query("select review_bill_return($1,true,'Approved')",[ret]);pnl=await 
 // A partial approved sales return must remain protected from full bill cancellation.
 // The return creates an unapplied credit note for a cash sale; cancelling the
 // original cash receipt as well would double-reverse the customer's value.
+const beforeGuardedSale=await report();
 const guardedProduct=await product('RETURN_CANCEL_GUARD');
 await buy(guardedProduct,10,10,'RETURN-CANCEL-GUARD');
 const guardedSale=await sell(guardedProduct,10,20);
@@ -84,8 +85,8 @@ const guardedSaleLine=(await db.query('select id from sales_order_lines where sa
 const guardedReturn=(await db.query("select request_bill_return('sale',$1,'Partial return before cancellation',$2::jsonb) id",[guardedSale,JSON.stringify([{line_id:guardedSaleLine,quantity:3}])])).rows[0].id;
 await db.query("select review_bill_return($1,true,'Approved')",[guardedReturn]);
 const beforeGuardedCancel=await report();
-assert.equal(beforeGuardedCancel.revenue,140);
-assert.equal(beforeGuardedCancel.cogs,30);
+assert.equal(beforeGuardedCancel.revenue,beforeGuardedSale.revenue+140);
+assert.equal(beforeGuardedCancel.cogs,beforeGuardedSale.cogs+70);
 const guardedCancel=(await db.query("select request_bill_cancellation('sale',$1,'Cancellation after partial return') id",[guardedSale])).rows[0].id;
 await assert.rejects(
   ()=>db.query("select review_bill_cancellation($1,true,'Approved')",[guardedCancel]),
