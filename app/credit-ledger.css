@@ -39,4 +39,37 @@
  .credit-bill-card footer{display:grid;gap:10px;margin-top:13px}.credit-phone{font-size:12px;text-decoration:none;color:var(--muted);width:fit-content;min-height:28px;display:inline-flex;align-items:center;overflow-wrap:anywhere;max-width:100%}
  .credit-bill-card footer .primary{display:block;min-width:0;width:100%;min-height:44px;text-align:center;white-space:nowrap;font-size:14px;line-height:1.4;padding:11px 14px}
  .credit-payment-dialog{padding:18px}.credit-payment-dialog .form-grid{grid-template-columns:minmax(0,1fr)}.credit-payment-dialog :is(input,select){font-size:16px;min-height:44px}.credit-payment-dialog .dialog-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:8px}.credit-payment-dialog .dialog-actions button{font-size:13px;min-height:44px}
+ .credit-select-filter{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  align-items:stretch;
+  gap:6px;
+  width:100%;
+  min-width:0;
+  font-size:12px;
+  font-weight:650;
+  color:var(--muted);
+ }
+ .credit-select-filter select{
+  display:block;
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  min-height:44px;
+  padding:9px 11px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  background:var(--paper);
+  color:var(--ink);
+  font:inherit;
+  font-size:16px;
+ }
+ .credit-filters .credit-search{width:100%;min-width:0}
+ .credit-filters .credit-search input{box-sizing:border-box}
+ .credit-bill-card{box-sizing:border-box;width:100%;max-width:100%}
+ .credit-bill-card footer .primary{box-sizing:border-box;white-space:normal;overflow-wrap:anywhere}
+}
+@media(max-width:360px){
+ .credit-summary{grid-template-columns:minmax(0,1fr)}
 }

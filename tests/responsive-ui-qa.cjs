@@ -52,3 +52,13 @@ const masterManager = read("app/dashboard/masters/masters-manager.tsx");
 assert(masterManager.includes('className="segmented master-tabs"'), "Master tabs must use the equal-width layout");
 assert(masterStyles.includes("grid-template-columns: repeat(3, minmax(0, 1fr))"), "Master tabs must use three equal, shrinkable columns");
 assert(masterStyles.includes("text-overflow: ellipsis"), "Long tab labels must not overflow the mobile tab bar");
+
+const creditStyles = read("app/credit-ledger.css");
+const creditLedger = read("components/credit-ledger.tsx");
+assert(creditLedger.includes('className="credit-select-filter"'), "Customer receivables order/customer filters need a dedicated mobile control class");
+assert(creditStyles.includes(".credit-select-filter{"), "Credit select filters must stack on mobile");
+assert(creditStyles.includes(".credit-select-filter select{"), "Credit select controls need a dedicated responsive style");
+assert(creditStyles.includes("min-height:44px") && creditStyles.includes("width:100%"), "Credit select controls must be full-width and touch-friendly");
+assert(creditStyles.includes("font-size:16px"), "Credit select controls must use readable mobile text");
+assert(creditStyles.includes("@media(max-width:360px)"), "Credit summary cards must stack on narrow phones");
+assert(creditStyles.includes("overflow-wrap:anywhere"), "Credit payment actions must not overflow narrow cards");
