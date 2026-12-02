@@ -69,6 +69,12 @@
 .pnl-report-notes small{color:#858696;font-size:11px;line-height:1.5}
 @media(max-width:1050px){.pnl-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pnl-center-field{grid-column:1/-1}.pnl-submit{grid-column:1/-1;width:100%}}
 @media(max-width:760px){
+ .pnl-table-wrap{padding:0 12px}
+ .pnl-table{min-width:640px}
+ .pnl-table thead th,.pnl-table tbody td{padding:12px 10px}
+ .pnl-table-label{font-size:12px}
+ .pnl-table-note{font-size:10px}
+ .pnl-table-amount{font-size:12px}
  .pnl-page{gap:13px}
  .pnl-page .pnl-heading h1{font-size:25px}
  .pnl-page .pnl-heading p{font-size:13px;line-height:1.45}
