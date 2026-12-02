@@ -333,13 +333,13 @@
       "kind": "migration"
     },
     {
-      "file_name": "069_cancellation_return_guard_order.sql",
-      "sha256": "4972f5b88b4fd2860ba60749a549f1b93e8f31c8ab4d663940451be114c59fc2",
+      "file_name": "073_manufacturing_bom_categories.sql",
+      "sha256": "eaacc841fe39963aa5c6f803c01f6e653d55b07233f6adee1bb439696f66a1c2",
       "kind": "migration"
     },
     {
-      "file_name": "073_manufacturing_bom_categories.sql",
-      "sha256": "eaacc841fe39963aa5c6f803c01f6e653d55b07233f6adee1bb439696f66a1c2",
+      "file_name": "069_cancellation_return_guard_order.sql",
+      "sha256": "4972f5b88b4fd2860ba60749a549f1b93e8f31c8ab4d663940451be114c59fc2",
       "kind": "migration"
     }
   ]

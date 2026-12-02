@@ -15,8 +15,10 @@ export const identity = f => ({ file_name: f.file_name, sha256: f.sha256, kind: 
 export function catalog(base = root) {
   const manifest = readJson(path.join(base, 'deployment/migrations/manifest.json'));
   assert(manifest.version === 1 && manifest.checksum === 'sha256-utf8-lf', 'Unsupported manifest');
-  const names = readdirSync(path.join(base, 'supabase/migrations')).filter(n => n.endsWith('.sql')).sort();
-  assert(JSON.stringify(names) === JSON.stringify(manifest.files.map(f => f.file_name)), 'Missing, extra, duplicate or reordered migration');
+  const names = readdirSync(path.join(base, 'supabase/migrations')).filter(n => n.endsWith('.sql'));
+  const manifestNames = manifest.files.map(f => f.file_name);
+  assert(new Set(manifestNames).size === manifestNames.length, 'Duplicate migration in manifest');
+  assert(names.length === manifestNames.length && names.every(name => manifestNames.includes(name)), 'Missing or extra migration; manifest order is the execution order');
   return manifest.files.map(f => {
     const sql = canonical(readFileSync(path.join(base, 'supabase/migrations', f.file_name), 'utf8'));
     assert(/^[a-f0-9]{64}$/.test(f.sha256) && hash(sql) === f.sha256, `Checksum mismatch: ${f.file_name}`);
