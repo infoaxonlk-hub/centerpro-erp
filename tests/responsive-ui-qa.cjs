@@ -120,6 +120,6 @@ assert(responsiveLayout.includes(".topbar-business-link") && responsiveLayout.in
 
 assert(appShell.includes('aria-label="Businesses"') && appShell.includes('title="Businesses"'), "Icon-only Businesses control must retain an accessible name and tooltip");
 assert(appShell.includes('ariaLabel="Sign out"') && appShell.includes('title="Sign out"'), "Icon-only Sign out control must retain an accessible name and tooltip");
-assert(responsiveLayout.includes(".app-shell .topbar-action-label") && responsiveLayout.includes(".action-submit-label"), "Mobile header action labels must be visually hidden while remaining accessible");
+assert(responsiveLayout.includes(".topbar-actions .topbar-action-label") && responsiveLayout.includes(".action-submit-label"), "Mobile header action labels must be visually hidden while remaining accessible");
 assert(responsiveLayout.includes("flex:0 0 38px") && responsiveLayout.includes("max-width:38px"), "Mobile Businesses and Sign out controls must be fixed-width icon buttons");
 assert(responsiveLayout.includes("text-overflow:ellipsis"), "Long user names must stay on one line in the mobile header");
