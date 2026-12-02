@@ -110,3 +110,10 @@ assert(responsiveLayout.includes(".app-shell .topbar-actions .notification-bell 
 assert(responsiveLayout.includes("#appearance-settings-slot .appearance-icon-button"), "Mobile appearance settings control needs a compact header size");
 assert(responsiveLayout.includes("width:38px") && responsiveLayout.includes("height:38px"), "Header icon controls must be 38px on mobile");
 assert(responsiveLayout.includes("width:18px") && responsiveLayout.includes("height:18px"), "Header SVG icons must be 18px on mobile");
+
+const appShell = read("components/app-shell.tsx");
+const actionSubmit = read("components/action-submit.tsx");
+assert(appShell.includes('className="ghost topbar-business-link"') && appShell.includes("<Building2"), "Businesses header action needs a meaningful building icon");
+assert(appShell.includes('className="ghost topbar-signout"') && appShell.includes("<LogOut"), "Sign out header action needs a meaningful logout icon");
+assert(actionSubmit.includes("icon?:ReactNode") && actionSubmit.includes("{!pending&&icon}"), "ActionSubmit must render optional icons without changing pending state");
+assert(responsiveLayout.includes(".topbar-business-link") && responsiveLayout.includes(".topbar-signout"), "Text header actions need compact mobile spacing");

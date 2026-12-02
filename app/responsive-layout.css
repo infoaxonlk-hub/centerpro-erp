@@ -211,3 +211,25 @@
     position:relative;
   }
 }
+
+/* Compact text actions in the top bar with a meaningful visual cue. */
+@media screen and (max-width:600px) {
+  .app-shell .topbar-actions > .topbar-business-link,
+  .app-shell .topbar-actions form .topbar-signout {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    min-height:38px;
+    padding:7px 9px;
+    border-radius:10px;
+    font-size:12px;
+    line-height:1.2;
+    white-space:nowrap;
+  }
+  .app-shell .topbar-actions :is(.topbar-business-link,.topbar-signout) svg {
+    flex:0 0 16px;
+    width:16px;
+    height:16px;
+  }
+}
