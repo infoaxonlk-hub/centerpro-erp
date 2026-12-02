@@ -17,3 +17,19 @@
  .stock-explorer .stock-filter-panel .stock-filters :is(label,input,select){min-width:0;width:100%;max-width:100%}
  .stock-explorer .stock-filter-panel .stock-filters select{min-height:44px;font-size:16px}
 }
+
+/* Separate stock-view selector button above the product/lot stock heading. */
+.stock-explorer .stock-view-actions{display:flex;justify-content:flex-end;align-items:center;margin:10px 0 8px;position:relative;z-index:4}
+.stock-explorer .stock-view-menu{position:relative;min-width:0}
+.stock-explorer .stock-view-menu>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:190px;min-height:46px;padding:9px 14px;border:1px solid var(--line);border-radius:11px;background:var(--paper);color:var(--ink);cursor:pointer;list-style:none;box-shadow:0 2px 5px #17152d06}
+.stock-explorer .stock-view-menu>summary::-webkit-details-marker{display:none}
+.stock-explorer .stock-view-menu>summary span{font-size:11px;font-weight:700;color:var(--muted)}
+.stock-explorer .stock-view-menu>summary strong{font-size:14px;font-weight:800}
+.stock-explorer .stock-view-menu>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-2px);flex:0 0 auto}
+.stock-explorer .stock-view-menu[open]>summary{border-color:#c4b5fd;box-shadow:0 0 0 3px #6d28d915}
+.stock-explorer .stock-view-menu-options{position:absolute;right:0;top:calc(100% + 6px);display:grid;gap:3px;width:max-content;min-width:220px;max-width:min(280px,calc(100vw - 40px));padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--paper);box-shadow:0 12px 30px #17152d20;z-index:30}
+.stock-explorer .stock-view-menu-options button{display:flex;align-items:center;justify-content:flex-start;width:100%;min-width:0;min-height:44px;padding:10px 12px;border:0;border-radius:8px;background:transparent;color:var(--ink);text-align:left;font:inherit;font-size:13px;font-weight:650;cursor:pointer}
+.stock-explorer .stock-view-menu-options button:hover,.stock-explorer .stock-view-menu-options button[aria-pressed="true"]{background:#f1eafe;color:var(--brand-dark)}
+.stock-explorer .stock-view-menu>summary:focus-visible,.stock-explorer .stock-view-menu-options button:focus-visible{outline:3px solid #c4b5fd;outline-offset:2px}
+@media(max-width:760px){.stock-explorer .stock-view-actions{margin:8px 0 10px}.stock-explorer .stock-view-menu>summary{min-height:46px;min-width:190px}}
+@media(max-width:360px){.stock-explorer .stock-view-actions{justify-content:stretch}.stock-explorer .stock-view-menu{width:100%}.stock-explorer .stock-view-menu>summary{width:100%}}

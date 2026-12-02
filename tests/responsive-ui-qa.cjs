@@ -74,3 +74,10 @@ assert(!stockView.includes("stock-metrics"), "Stock summary metric cards should 
 assert(!stockView.includes("stock-lot-filter-panel"), "Separate lot filter panel should be removed");
 assert(stockCards.includes(".stock-description summary"), "Collapsible stock description needs visible toggle styling");
 assert(stockCards.includes(".stock-filter-panel .stock-filters"), "Lot view filter must use the existing responsive filter grid");
+
+assert(stockView.includes('className="stock-view-actions"'), "Stock view selector must have a separate row above stock results");
+assert(stockView.includes('className="stock-view-menu"'), "Stock view selector must be a button-style menu");
+assert(stockView.includes('aria-pressed={view===option.value}'), "Stock view menu must expose the selected view accessibly");
+assert(!stockView.includes('className="stock-view-picker"'), "Inline stock view dropdown should be removed");
+assert(stockCards.includes(".stock-view-menu>summary"), "Stock view menu trigger needs button styling");
+assert(stockCards.includes(".stock-view-menu-options button[aria-pressed=\"true\"]"), "Selected stock view option needs a visible state");
