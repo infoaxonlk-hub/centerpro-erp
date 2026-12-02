@@ -114,9 +114,10 @@ const riceLot=produced[0].stock_lot_id;
 const packing=await save({center_id:center,location_id:loc,process_type:'packing',method:'own',rice_variety:'Standard',operation_cost_basis:'per_hour',operation_cost_rate:3,operation_hours:2,inputs:[{...input(rice,2,riceLot),input_kind:'bulk_rice'}],outputs:[{...output(packed,2),output_kind:'packed',package_size_kg:1,packaging_product_id:bags.id,packaging_quality_id:bags.quality}]});
 assert.equal(Number((await complete(packing)).total_cost),75); // 65 rice + 4 bags + 6 labor.
 const packedLine=(await db.query('select * from manufacturing_order_outputs where order_id=$1',[packing])).rows[0];assert.equal(Number(packedLine.unit_cost),37.5);
-await sell(packed,1,80);pnl=await report();assert.equal(pnl.cogs,37.5);assert.equal(pnl.grossProfit,42.5);
+const beforePackedSale=await report();
+await sell(packed,1,80);pnl=await report();assert.equal(pnl.cogs-beforePackedSale.cogs,37.5);assert.equal(pnl.revenue-beforePackedSale.revenue,80);assert.equal(pnl.grossProfit-beforePackedSale.grossProfit,42.5);
 const cancelSold=await sell(packed,1,80),cancelRequest=(await db.query("select request_bill_cancellation('sale',$1,'Exact cost cancellation') id",[cancelSold])).rows[0].id;
-await db.query("select review_bill_cancellation($1,true,'Approved')",[cancelRequest]);assert.equal((await report()).cogs,37.5);assert.equal((await report()).revenue,80);
+await db.query("select review_bill_cancellation($1,true,'Approved')",[cancelRequest]);const afterPackedCancellation=await report();assert.equal(afterPackedCancellation.cogs,pnl.cogs);assert.equal(afterPackedCancellation.revenue,pnl.revenue);
 const beforeTransfer=await value(),beforeTransferCogs=(await report()).cogs,transferId=randomUUID();
 await db.query("select create_stock_transfer($1,$2,$3,$2,$4,$5::jsonb,'Valued transfer')",[transferId,center,loc,loc2,JSON.stringify([{product_id:rice.id,quality_id:rice.quality,quantity:1}])]);
 assert.equal(await value(),beforeTransfer);assert.equal((await report()).cogs,beforeTransferCogs);
