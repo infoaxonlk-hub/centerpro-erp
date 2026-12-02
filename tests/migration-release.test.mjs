@@ -43,7 +43,13 @@ test('repository manifest covers every SQL including legacy duplicate prefixes',
   const drying = all.find(f => f.file_name === '066_drying_process_support.sql');
   assert.ok(drying, 'Drying migration remains in the release manifest');
   assert.match(drying.sql, /Drying as a first-class manufacturing process/);
-  assert.equal(all.at(-1).file_name, '068_drying_fifo_auto_consumption.sql');
+  const dryingFifo = all.find(f => f.file_name === '068_drying_fifo_auto_consumption.sql');
+  assert.ok(dryingFifo, 'Production Drying FIFO migration remains in the release manifest');
+  assert.match(dryingFifo.sql, /Drying FIFO auto-allocation guard is already installed/);
+  const bomCategories = all.find(f => f.file_name === '073_manufacturing_bom_categories.sql');
+  assert.ok(bomCategories, 'BoM categories migration remains in the release manifest');
+  assert.match(bomCategories.sql, /create table public\.manufacturing_bom_categories/);
+  assert.equal(all.at(-1).file_name, '073_manufacturing_bom_categories.sql');
   assert.equal(hash(canonical('a\r\nb')), hash('a\nb'));
   assert.equal(hash('a\r\nb'), hash('a\nb')); // Shared dev/release checksum helper normalizes CRLF.
 });

@@ -3,6 +3,11 @@ import {readAll} from "@/lib/read-all";
 import type {Center,Product,Lot,Recipe,Supplier,ProductionExpense} from "./manufacturing-order-form";
 import type {ManufacturingBom} from '@/lib/manufacturing-bom';
 export function loadManufacturingBoms(client:SupabaseClient,organizationId:string){return readAll<ManufacturingBom>(client,'manufacturing_recipes','*,manufacturing_bom_components(*),manufacturing_bom_byproducts(*),manufacturing_bom_operations(*)',organizationId);}
+export async function loadManufacturingBomCategories(client:SupabaseClient){
+ const {data,error}=await client.rpc("list_manufacturing_bom_categories");
+ if(error)throw new Error("BoM categories could not be loaded: "+error.message);
+ return (data??[]) as import("@/lib/manufacturing-bom").ManufacturingBomCategory[];
+}
 export async function loadManufacturingOptions(client:SupabaseClient,organizationId:string){
  const [centers,products,recipes,suppliers,expenses]=await Promise.all([
   readAll<Center&{is_active:boolean}>(client,"centers","id,code,name,is_active,locations(id,code,name,is_default,is_active)",organizationId),
