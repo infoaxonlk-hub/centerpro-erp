@@ -127,17 +127,17 @@ export default async function CashLedgerPage({ searchParams }: { searchParams: P
         </div>
         <section className="panel cash-gl-statement" aria-label="Cash general ledger entries">
           <div className="cash-gl-statement-heading"><div><h2>General Ledger — Center Cash</h2><p>Debit increases cash · Credit reduces cash · Running balance uses all earlier postings</p></div><span>Page {page}</span></div>
-          <div className="cash-gl-scroll"><table>
+          <div className="cash-gl-scroll cp-responsive-table"><table>
             <thead><tr><th>Date & time</th><th>Description</th><th>Reference</th><th className="number">Debit (LKR)</th><th className="number">Credit (LKR)</th><th className="number">Balance (LKR)</th></tr></thead>
             <tbody>
               {displayRows.length > 0 && <tr className="cash-gl-opening"><td colSpan={5}>Opening balance before displayed transactions</td><td className="number">{openingBalance === null ? "—" : lkr(openingBalance)}</td></tr>}
               {displayRows.map(row => <tr key={row.entry_id}>
-                <td className="cash-gl-date">{dateText(row.posted_at)}</td>
-                <td><b>{row.description}</b><small>{row.source_type}</small></td>
-                <td>{row.reference || "—"}</td>
-                <td className="number cash-gl-debit">{Number(row.debit) ? lkr(Number(row.debit)) : "—"}</td>
-                <td className="number cash-gl-credit">{Number(row.credit) ? lkr(Number(row.credit)) : "—"}</td>
-                <td className="number cash-gl-running">{lkr(Number(row.running_balance))}</td>
+                <td className="cash-gl-date cp-record-primary" data-label="Date & time">{dateText(row.posted_at)}</td>
+                <td data-label="Description"><b>{row.description}</b><small>{row.source_type}</small></td>
+                <td data-label="Reference">{row.reference || "—"}</td>
+                <td data-label="Debit (LKR)" className="number cash-gl-debit">{Number(row.debit) ? lkr(Number(row.debit)) : "—"}</td>
+                <td data-label="Credit (LKR)" className="number cash-gl-credit">{Number(row.credit) ? lkr(Number(row.credit)) : "—"}</td>
+                <td data-label="Running balance (LKR)" className="number cash-gl-running">{lkr(Number(row.running_balance))}</td>
               </tr>)}
               {!displayRows.length && <tr><td className="cash-gl-empty" colSpan={6}>No cash ledger entries found for the selected period.</td></tr>}
             </tbody>
