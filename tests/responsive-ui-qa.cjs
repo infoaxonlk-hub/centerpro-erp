@@ -105,3 +105,8 @@ assert(profitLossCss.includes(".pnl-filter-grid{"), "Profit & Loss filter grid s
 assert(profitLossCss.includes("@media(max-width:760px)"), "Profit & Loss form needs a mobile breakpoint");
 assert(profitLossCss.includes("grid-template-columns:minmax(0,1fr)"), "Profit & Loss fields must stack on phones");
 assert(profitLossCss.includes(".pnl-line.pnl-net-profit"), "Net operating profit needs highlighted summary styling");
+
+assert(responsiveLayout.includes(".app-shell .topbar-actions .notification-bell .bell-button"), "Mobile notification control needs a compact header size");
+assert(responsiveLayout.includes("#appearance-settings-slot .appearance-icon-button"), "Mobile appearance settings control needs a compact header size");
+assert(responsiveLayout.includes("width:38px") && responsiveLayout.includes("height:38px"), "Header icon controls must be 38px on mobile");
+assert(responsiveLayout.includes("width:18px") && responsiveLayout.includes("height:18px"), "Header SVG icons must be 18px on mobile");
