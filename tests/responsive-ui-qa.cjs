@@ -94,3 +94,14 @@ assert(stockCards.includes(".stock-explorer .fsn-heading{grid-template-columns:m
 assert(stockCards.includes(".stock-explorer .fsn-heading :is(input,select)"), "FSN date and period controls must have mobile sizing");
 assert(responsiveLayout.includes(".app-shell .page-content .page-heading>div:first-child>p"), "Common page descriptions need compact mobile typography");
 assert(stockChart.includes(".stock-transfer-form-heading>div>p"), "Stock transfer helper descriptions need compact mobile typography");
+
+const profitLoss = read("app/dashboard/payment-reports/profit-loss/page.tsx");
+const profitLossCss = read("app/dashboard/payment-reports/profit-loss/profit-loss.css");
+assert(profitLoss.includes('className="pnl-filter-card"'), "Profit & Loss filters need a dedicated responsive card");
+assert(profitLoss.includes('className="pnl-filter-grid"'), "Profit & Loss form fields need a dedicated grid");
+assert(profitLoss.includes('className="pnl-results-card"'), "Profit & Loss summary needs a structured result card");
+assert(profitLoss.includes("pnl-net-profit"), "Profit & Loss net operating profit needs visual emphasis");
+assert(profitLossCss.includes(".pnl-filter-grid{"), "Profit & Loss filter grid styling is missing");
+assert(profitLossCss.includes("@media(max-width:760px)"), "Profit & Loss form needs a mobile breakpoint");
+assert(profitLossCss.includes("grid-template-columns:minmax(0,1fr)"), "Profit & Loss fields must stack on phones");
+assert(profitLossCss.includes(".pnl-line.pnl-net-profit"), "Net operating profit needs highlighted summary styling");
