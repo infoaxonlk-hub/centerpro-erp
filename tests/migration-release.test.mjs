@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -43,6 +43,9 @@ test('repository manifest covers every SQL including legacy duplicate prefixes',
   const drying = all.find(f => f.file_name === '066_drying_process_support.sql');
   assert.ok(drying, 'Drying migration remains in the release manifest');
   assert.match(drying.sql, /Drying as a first-class manufacturing process/);
+  const dryingFifo = all.find(f => f.file_name === '068_drying_fifo_auto_consumption.sql');
+  assert.ok(dryingFifo, 'Production Drying FIFO migration remains in the release manifest');
+  assert.match(dryingFifo.sql, /Drying FIFO auto-allocation guard is already installed/);
   const bomCategories = all.find(f => f.file_name === '073_manufacturing_bom_categories.sql');
   assert.ok(bomCategories, 'BoM categories migration remains in the release manifest');
   assert.match(bomCategories.sql, /create table public\.manufacturing_bom_categories/);
@@ -160,17 +163,18 @@ test('unapproved SQL and late checksum mismatch fail before first mutation', asy
   await assert.rejects(apply(db, files, document())); assert(!db.calls.includes('BEGIN'));
 });
 
-test('offline commands do not attempt connection and production gate fails without configuration', () => {
+test('offline migration planning stays local and production builds use the standard Next.js command', () => {
   const childEnv = { ...process.env, CENTERPRO_RELEASE_DATABASE_URL: '', CENTERPRO_RELEASE_PROJECT_REF: '' };
   const offline = spawnSync(process.execPath, ['scripts/release-migrations.mjs', 'plan'], { cwd: root, env: childEnv, encoding: 'utf8' });
   assert.equal(offline.status, 0); assert.match(offline.stdout, /OFFLINE ONLY/);
-  const gate = spawnSync(process.execPath, ['scripts/production-build-gate.mjs'], { cwd: root, env: { ...childEnv, VERCEL_ENV: 'production' }, encoding: 'utf8' });
-  assert.equal(gate.status, 1);
-  const preview = spawnSync(process.execPath, ['scripts/production-build-gate.mjs'], { cwd: root, env: { ...childEnv, VERCEL: '1', VERCEL_ENV: 'preview' } });
-  assert.equal(preview.status, 0);
   const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
+  assert.equal(pkg.scripts.build, 'next build');
   assert.equal(pkg.scripts.predev, 'node scripts/dev-db-setup.mjs --predev');
   assert.equal(pkg.scripts['db:setup:dev'], 'node scripts/dev-db-setup.mjs --apply');
+  assert.equal(pkg.scripts['db:backup:verify'], undefined);
+  assert.equal(pkg.scripts['db:backup:prod'], 'node scripts/production-backup.mjs backup');
+  assert.equal(pkg.scripts['db:restore:prod'], 'node scripts/production-backup.mjs restore');
+  assert.equal(existsSync(path.join(root, 'scripts/production-build-gate.mjs')), false);
 });
 
 test('database lock contention rejects operation before baseline or apply', async () => {
