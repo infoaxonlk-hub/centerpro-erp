@@ -14,6 +14,9 @@ try {
 const current = catalog().map(identity);
 const currentByName = new Map(current.map(file => [file.file_name, file]));
 assert(currentByName.size === current.length, 'Duplicate migration identity in current manifest');
+const historicalNames = new Set(old.map(file => file.file_name));
+const currentHistoricalOrder = current.filter(file => historicalNames.has(file.file_name)).map(file => file.file_name);
+assert(JSON.stringify(currentHistoricalOrder) === JSON.stringify(old.map(file => file.file_name)), 'Historical migration execution order changed');
 for (const historical of old) {
   const actual = currentByName.get(historical.file_name);
   assert(actual && JSON.stringify(actual) === JSON.stringify(identity(historical)), `Historical migration changed or removed: ${historical.file_name}`);
