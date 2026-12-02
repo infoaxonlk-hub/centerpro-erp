@@ -27,6 +27,7 @@ const screens = [
   ["app/dashboard/expenses/expense-manager.tsx", ["table-panel cp-responsive-table", 'data-label="Payee"', 'data-label="Amount"']],
   ["app/dashboard/returns/queue.tsx", ["table-panel cp-responsive-table", 'data-label="Return quantity"', 'data-label="Credit value"']],
   ["components/product-catalog.tsx", ["table-panel cp-responsive-table", 'data-label="Product"', 'data-label="Details"']],
+  ["app/dashboard/masters/masters-manager.tsx", ["master-product-table cp-responsive-table", 'data-label="Product"', 'data-label="Quality / Grade"', 'data-label="Actions"', 'data-label="Description"']],
   ["components/party-directory.tsx", ["cp-responsive-table", 'data-label="Outstanding"', 'data-label="Profile"']],
 ];
 
@@ -36,6 +37,10 @@ for (const [file, expected] of screens) {
     assert(source.includes(token), file + " is missing responsive marker: " + token);
   }
 }
+
+const mastersCss = read("app/masters.css");
+assert(mastersCss.includes(".segmented>:is(button,a)"), "Products, Categories and Suppliers tabs must share mobile sizing");
+assert(mastersCss.includes(".segmented>:is(button,a).selected"), "Selected master tab styling must apply to links and buttons");
 
 const layout = read("app/layout.tsx");
 assert(layout.includes('import "./responsive-lists.css";'), "Global responsive list stylesheet is not loaded");
