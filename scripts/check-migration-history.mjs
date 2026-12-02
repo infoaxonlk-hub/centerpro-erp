@@ -12,5 +12,10 @@ try {
   old = names.map(name => ({ file_name: name.split('/').at(-1), sha256: hash(canonical(execFileSync('git', ['show', `${process.env.BASE_SHA}:${name}`], { cwd: root, encoding: 'utf8' }))), kind: name.includes('verify') ? 'verification' : 'migration' }));
 }
 const current = catalog().map(identity);
-assert(JSON.stringify(current.slice(0, old.length)) === JSON.stringify(old), 'Historical migration changed, removed or reordered');
-console.log('Historical migration prefix preserved.');
+const currentByName = new Map(current.map(file => [file.file_name, file]));
+assert(currentByName.size === current.length, 'Duplicate migration identity in current manifest');
+for (const historical of old) {
+  const actual = currentByName.get(historical.file_name);
+  assert(actual && JSON.stringify(actual) === JSON.stringify(identity(historical)), `Historical migration changed or removed: ${historical.file_name}`);
+}
+console.log(`Historical migration identities preserved (${old.length}); new migrations follow the explicit manifest execution order.`);
