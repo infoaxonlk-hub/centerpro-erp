@@ -16,7 +16,8 @@
     "start": "next start",
     "lint": "eslint .",
     "db:backup:prod": "node scripts/production-backup.mjs backup",
-    "db:restore:prod": "node scripts/production-backup.mjs restore"
+    "db:restore:prod": "node scripts/production-backup.mjs restore",
+    "test:responsive-ui": "node tests/responsive-ui-qa.cjs"
   },
   "dependencies": {
     "@supabase/ssr": "latest",
