@@ -66,6 +66,7 @@ assert(creditStyles.includes("overflow-wrap:anywhere"), "Credit payment actions 
 const stockView = read("app/dashboard/stock/stock-view.tsx");
 const stockCards = read("app/dashboard/stock/stock-cards.css");
 assert(stockView.includes('className="stock-description"'), "Stock page description must be collapsible");
+assert(!stockView.includes("stock-scrap-heading-actions"), "Stock explorer heading action buttons should stay removed");
 assert(stockView.includes("Lot / Batch view"), "Lot view must be available as a filter");
 assert(stockView.includes("lotNumber}`"), "Global stock search must include lot numbers");
 assert(stockView.includes("lotNumberMatchesSearch"), "A lot-number search should show matching lot balances");
