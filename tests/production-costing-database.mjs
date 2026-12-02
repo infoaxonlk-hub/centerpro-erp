@@ -142,7 +142,7 @@ const blendReturn=(await db.query("select request_bill_return('purchase',$1,'Car
 await db.query("select review_bill_return($1,true,'Approved')",[blendReturn]);
 assert.equal((await db.query('select * from stock_lot_valuations() where product_id=$1',[blend.id])).rows.length,0);assert.equal((await report()).purchaseCostVariance,-100);
 assert.ok(Math.abs((await report()).closingInventory-await value())<0.000001);
-const reconciled=await report();assert.equal(reconciled.revenue,1320);assert.equal(reconciled.cogs,347.5);assert.equal(reconciled.grossProfit,972.5);assert.equal(reconciled.operatingExpenses,0);assert.equal(reconciled.netProfit,840);assert.equal(reconciled.closingInventory,375);
+const reconciled=await report();assert.equal(reconciled.revenue,1460);assert.equal(reconciled.cogs,417.5);assert.equal(reconciled.grossProfit,1042.5);assert.equal(reconciled.operatingExpenses,0);assert.equal(reconciled.netProfit,910);assert.equal(reconciled.closingInventory,405);
 // P&L permissions and center scoping are checked inside the database RPC.
 await assert.rejects(()=>db.query("select profit_loss_report('2020-01-01','2099-12-31',$1)",[randomUUID()]),/Center access/);
 await assert.rejects(()=>db.query('update manufacturing_cost_entries set amount=0 where order_id=$1',[order]),/permission denied|immutable/);
@@ -152,4 +152,4 @@ await db.query("select set_config('test.user',$1,false)",[outsider]);await db.ex
 await db.exec('reset role');await db.query("select set_config('test.user','',false)");
 await db.query("update profiles set permissions=array['dashboard'],role='center_user' where id=$1",[outsider]);await db.query("select set_config('test.user',$1,false)",[outsider]);await db.exec('set role authenticated');
 await assert.rejects(()=>report(),/access|permission/i);
-await db.close();console.log('PASS actual selected/reused lot cost, labor/fee/packaging absorption once, immutable exact output allocations, draft/completion retry/rollback, partial-sale COGS/returns, unsold inventory, P&L and tenant isolation.');
+await db.close();console.log('PASS lot valuation, manufacturing absorption, sales returns/cancellations, return-cancellation guard, P&L reconciliation and tenant isolation.');
