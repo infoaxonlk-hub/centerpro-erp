@@ -20,6 +20,7 @@ declare
  cash_amount numeric;
  available numeric;
 begin
+ perform public.assert_business_operation((select case when bill_type='sale' then case when exists(select 1 from public.sales_orders s where s.id=bill_id and s.order_source='farm_services') then 'farm_services' else 'sales' end else 'purchases' end from public.bill_cancel_requests where id=p_request));
  if not public.is_admin() then
   raise exception 'Administrator access required';
  end if;
@@ -83,7 +84,7 @@ begin
    select so.organization_id,so.center_id,location_id,product_id,quality_id,
     'adjustment_in',quantity,unit_cost,'sale_cancellation',r.id,auth.uid()
    from public.sales_order_lines
-   where sales_order_id=so.id;
+   where sales_order_id=so.id and location_id is not null;
 
    if cash_amount>0 then
     insert into public.cash_ledger(
