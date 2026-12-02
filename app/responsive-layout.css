@@ -233,3 +233,54 @@
     height:16px;
   }
 }
+
+/* Keep Businesses and Sign out as icon-only controls on mobile; labels remain
+   available to screen readers and through the title tooltip. */
+@media screen and (max-width:600px) {
+  .app-shell .topbar-actions > .topbar-business-link,
+  .app-shell .topbar-actions form .topbar-signout {
+    box-sizing:border-box;
+    display:inline-grid;
+    place-items:center;
+    flex:0 0 38px;
+    width:38px;
+    min-width:38px;
+    max-width:38px;
+    height:38px;
+    min-height:38px;
+    padding:0;
+    gap:0;
+    overflow:hidden;
+    border-radius:10px;
+  }
+  .app-shell .topbar-actions .topbar-business-link > svg,
+  .app-shell .topbar-actions form .topbar-signout > svg {
+    width:18px;
+    height:18px;
+    flex:0 0 18px;
+  }
+  .app-shell .topbar-actions .topbar-action-label,
+  .app-shell .topbar-actions form .action-submit-label {
+    position:absolute;
+    width:1px;
+    height:1px;
+    padding:0;
+    margin:-1px;
+    overflow:hidden;
+    clip:rect(0,0,0,0);
+    white-space:nowrap;
+    border:0;
+  }
+  .app-shell .topbar > div:first-child {
+    min-width:0;
+    max-width:100%;
+  }
+  .app-shell .topbar > div:first-child > strong,
+  .app-shell .topbar > div:first-child > small {
+    display:block;
+    min-width:0;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+}
