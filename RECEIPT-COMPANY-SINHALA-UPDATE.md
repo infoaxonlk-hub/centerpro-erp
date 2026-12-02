@@ -4,7 +4,7 @@
 
 - Admins and super admins can set the organization/company name from **Centers & Locations → Company name on bills**.
 - Receipts show the saved company name, then the selected center code and center name.
-- Sales invoices, purchase bills, and draft previews include an **English / සිංහල** language selector.
+- Sales invoices, purchase bills, and draft previews include an **English / සිංහල** language selector..
 - Printed bills use the footer `Software solution by InfoAxon`.
 - The company name change is scoped to the signed-in admin's organization and recorded in the audit log.
 
