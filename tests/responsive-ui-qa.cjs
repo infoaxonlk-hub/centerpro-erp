@@ -100,11 +100,11 @@ const profitLossCss = read("app/dashboard/payment-reports/profit-loss/profit-los
 assert(profitLoss.includes("pnl-filter-card"), "Profit & Loss filters need a dedicated responsive card");
 assert(profitLoss.includes('className="pnl-filter-grid"'), "Profit & Loss form fields need a dedicated grid");
 assert(profitLoss.includes("pnl-results-card"), "Profit & Loss summary needs a structured result card");
-assert(profitLoss.includes("pnl-net-profit"), "Profit & Loss net operating profit needs visual emphasis");
+assert(profitLoss.includes("pnl-net-row"), "Profit & Loss net operating profit row must use its semantic highlight class");
 assert(profitLossCss.includes(".pnl-filter-grid{"), "Profit & Loss filter grid styling is missing");
 assert(profitLossCss.includes("@media(max-width:760px)"), "Profit & Loss form needs a mobile breakpoint");
 assert(profitLossCss.includes("grid-template-columns:minmax(0,1fr)"), "Profit & Loss fields must stack on phones");
-assert(profitLossCss.includes(".pnl-line.pnl-net-profit"), "Net operating profit needs highlighted summary styling");
+assert(profitLossCss.includes(".pnl-statement-table .pnl-net-row"), "Net operating profit statement row needs highlighted styling");
 
 assert(responsiveLayout.includes(".app-shell .topbar-actions .notification-bell .bell-button"), "Mobile notification control needs a compact header size");
 assert(responsiveLayout.includes("#appearance-settings-slot .appearance-icon-button"), "Mobile appearance settings control needs a compact header size");

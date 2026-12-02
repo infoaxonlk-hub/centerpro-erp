@@ -3,8 +3,8 @@
  * Never use this script with a production database.
  * Database schema history is recorded in centerpro_setup.applied_migrations.
  */
-import { readFileSync, readdirSync } from "node:fs";
-import { hash } from "./migration-checksum.mjs";
+import { readFileSync } from "node:fs";
+import { catalog } from "./release-migrations.mjs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { config as dotenvConfig } from "dotenv";
@@ -13,17 +13,11 @@ import { createClient } from "@supabase/supabase-js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 dotenvConfig({ path: path.join(root, ".env.local"), quiet: true });
-const migrationDir = path.join(root, "supabase", "migrations");
 const adminEmail = "admin@gmail.com";
 
 function fail(message) { throw new Error(message); }
 function readMigrations() {
-  return readdirSync(migrationDir).filter(x => x.endsWith(".sql"))
-    .sort((a,b) => a.localeCompare(b,"en",{numeric:false}))
-    .map(name => {
-      const sql = readFileSync(path.join(migrationDir,name),"utf8");
-      return {name,sql,sha256:hash(sql)};
-    });
+  return catalog().map(f => ({name:f.file_name,sql:f.sql,sha256:f.sha256}));
 }
 function unwrapTransaction(sql,name) {
   const m = [...sql.matchAll(/^\s*(BEGIN|COMMIT|ROLLBACK)\s*;/gim)];
@@ -223,8 +217,11 @@ async function main() {
     const lastAppliedIndex = files.reduce((last,f,i) => history.has(f.name) ? i : last, -1);
     for (let i=0;i<lastAppliedIndex;i++) {
       if (!history.has(files[i].name)) {
-        fail("New migration inserted before already-applied migrations: "+files[i].name+". Add a later-numbered migration instead.");
+        fail("New migration inserted before already-applied migrations: "+files[i].name+". Append new migrations to the execution manifest instead.");
       }
+    }
+    for (const f of files) {
+      if (history.has(f.name) && history.get(f.name)!==f.sha256) fail("Applied migration changed: "+f.name);
     }
     let applied=0;
     for (const f of files) {

@@ -49,12 +49,12 @@ test('repository manifest covers every SQL including legacy duplicate prefixes',
   const bomCategories = all.find(f => f.file_name === '073_manufacturing_bom_categories.sql');
   assert.ok(bomCategories, 'BoM categories migration remains in the release manifest');
   assert.match(bomCategories.sql, /create table public\.manufacturing_bom_categories/);
-  assert.equal(all.at(-1).file_name, '073_manufacturing_bom_categories.sql');
+  assert.equal(all.findIndex(f => f.file_name === '069_cancellation_return_guard_order.sql'), all.findIndex(f => f.file_name === '073_manufacturing_bom_categories.sql') + 1);
   assert.equal(hash(canonical('a\r\nb')), hash('a\nb'));
   assert.equal(hash('a\r\nb'), hash('a\nb')); // Shared dev/release checksum helper normalizes CRLF.
 });
 
-test('catalog rejects changed SQL, missing files, new files and reordered manifests', () => {
+test('catalog uses explicit manifest order and rejects changed SQL, missing or extra files and duplicates', () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'centerpro-release-'));
   try {
     mkdirSync(path.join(dir, 'supabase/migrations'), { recursive: true });
@@ -66,8 +66,11 @@ test('catalog rejects changed SQL, missing files, new files and reordered manife
     writeFileSync(path.join(dir, 'supabase/migrations', files[0].file_name), 'changed');
     assert.throws(() => catalog(dir), /Checksum/);
     writeFileSync(path.join(dir, 'supabase/migrations', files[0].file_name), files[0].sql);
-    manifest.files.reverse(); save(); assert.throws(() => catalog(dir), /reordered/);
+    manifest.files.reverse(); save(); assert.deepEqual(catalog(dir).map(identity), manifest.files);
+    assert.throws(() => plan(catalog(dir), rows(2)), /reordered/);
     manifest.files.reverse(); save();
+    manifest.files.push(manifest.files[0]); save(); assert.throws(() => catalog(dir), /Duplicate/);
+    manifest.files.pop(); save();
     rmSync(path.join(dir, 'supabase/migrations', files[0].file_name)); assert.throws(() => catalog(dir), /Missing/);
     writeFileSync(path.join(dir, 'supabase/migrations', files[0].file_name), files[0].sql);
     writeFileSync(path.join(dir, 'supabase/migrations/004_extra.sql'), 'select 4'); assert.throws(() => catalog(dir), /extra/);

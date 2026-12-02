@@ -1,0 +1,29 @@
+name: Profit and loss database regression
+
+on:
+  push:
+    branches:
+      - test/profit-loss-review
+
+permissions:
+  contents: read
+
+jobs:
+  profit-loss-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Install isolated PostgreSQL test runtime
+        run: npm install --no-save --package-lock=false @electric-sql/pglite
+      - name: Run production costing and P&L database regression
+        env:
+          PGLITE_MODULE: ${{ github.workspace }}/node_modules/@electric-sql/pglite/dist/index.js
+        run: node tests/production-costing-database.mjs

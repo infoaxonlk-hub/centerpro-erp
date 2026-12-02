@@ -73,6 +73,32 @@ assert.equal(Number((await db.query('select cogs_value from sales_order_lines wh
 const saleLine=(await db.query('select id from sales_order_lines where sales_order_id=$1',[sale])).rows[0].id;
 const ret=(await db.query("select request_bill_return('sale',$1,'Cost reversal',$2::jsonb) id",[sale,JSON.stringify([{line_id:saleLine,quantity:1}])])).rows[0].id;
 await db.query("select review_bill_return($1,true,'Approved')",[ret]);pnl=await report();assert.equal(pnl.revenue,0);assert.equal(pnl.cogs,0);
+ 
+// A partial approved sales return must remain protected from full bill cancellation.
+// The return creates an unapplied credit note for a cash sale; cancelling the
+// original cash receipt as well would double-reverse the customer's value.
+const beforeGuardedSale=await report();
+const guardedProduct=await product('RETURN_CANCEL_GUARD');
+await buy(guardedProduct,10,10,'RETURN-CANCEL-GUARD');
+const guardedSale=await sell(guardedProduct,10,20);
+const guardedSaleLine=(await db.query('select id from sales_order_lines where sales_order_id=$1',[guardedSale])).rows[0].id;
+const guardedReturn=(await db.query("select request_bill_return('sale',$1,'Partial return before cancellation',$2::jsonb) id",[guardedSale,JSON.stringify([{line_id:guardedSaleLine,quantity:3}])])).rows[0].id;
+await db.query("select review_bill_return($1,true,'Approved')",[guardedReturn]);
+const beforeGuardedCancel=await report();
+assert.equal(beforeGuardedCancel.revenue,beforeGuardedSale.revenue+140);
+assert.equal(beforeGuardedCancel.cogs,beforeGuardedSale.cogs+70);
+const guardedCancel=(await db.query("select request_bill_cancellation('sale',$1,'Cancellation after partial return') id",[guardedSale])).rows[0].id;
+await assert.rejects(
+  ()=>db.query("select review_bill_cancellation($1,true,'Approved')",[guardedCancel]),
+  /Resolve pending or approved return requests before cancelling this bill/
+);
+assert.equal((await db.query('select status from sales_orders where id=$1',[guardedSale])).rows[0].status,'confirmed');
+assert.equal((await db.query('select status from bill_cancel_requests where id=$1',[guardedCancel])).rows[0].status,'pending');
+assert.equal((await db.query("select count(*)::int n from stock_movements where reference_type='sale_cancellation' and reference_id=$1",[guardedCancel])).rows[0].n,0);
+const afterGuardedCancel=await report();
+assert.equal(afterGuardedCancel.revenue,beforeGuardedCancel.revenue);
+assert.equal(afterGuardedCancel.cogs,beforeGuardedCancel.cogs);
+
 // One recorded labor expense replaces, rather than adds to, the configured rate.
 const category=(await db.query("insert into expense_categories(organization_id,code,name) values($1,'PROD','Production') returning id",[org])).rows[0].id;
 const expense=async amount=>(await db.query("select create_center_expense($1,$2,current_date,'Mill service',$3,'credit') id",[center,category,amount])).rows[0].id;
@@ -88,9 +114,10 @@ const riceLot=produced[0].stock_lot_id;
 const packing=await save({center_id:center,location_id:loc,process_type:'packing',method:'own',rice_variety:'Standard',operation_cost_basis:'per_hour',operation_cost_rate:3,operation_hours:2,inputs:[{...input(rice,2,riceLot),input_kind:'bulk_rice'}],outputs:[{...output(packed,2),output_kind:'packed',package_size_kg:1,packaging_product_id:bags.id,packaging_quality_id:bags.quality}]});
 assert.equal(Number((await complete(packing)).total_cost),75); // 65 rice + 4 bags + 6 labor.
 const packedLine=(await db.query('select * from manufacturing_order_outputs where order_id=$1',[packing])).rows[0];assert.equal(Number(packedLine.unit_cost),37.5);
-await sell(packed,1,80);pnl=await report();assert.equal(pnl.cogs,37.5);assert.equal(pnl.grossProfit,42.5);
+const beforePackedSale=await report();
+await sell(packed,1,80);pnl=await report();assert.equal(pnl.cogs-beforePackedSale.cogs,37.5);assert.equal(pnl.revenue-beforePackedSale.revenue,80);assert.equal(pnl.grossProfit-beforePackedSale.grossProfit,42.5);
 const cancelSold=await sell(packed,1,80),cancelRequest=(await db.query("select request_bill_cancellation('sale',$1,'Exact cost cancellation') id",[cancelSold])).rows[0].id;
-await db.query("select review_bill_cancellation($1,true,'Approved')",[cancelRequest]);assert.equal((await report()).cogs,37.5);assert.equal((await report()).revenue,80);
+await db.query("select review_bill_cancellation($1,true,'Approved')",[cancelRequest]);const afterPackedCancellation=await report();assert.equal(afterPackedCancellation.cogs,pnl.cogs);assert.equal(afterPackedCancellation.revenue,pnl.revenue);
 const beforeTransfer=await value(),beforeTransferCogs=(await report()).cogs,transferId=randomUUID();
 await db.query("select create_stock_transfer($1,$2,$3,$2,$4,$5::jsonb,'Valued transfer')",[transferId,center,loc,loc2,JSON.stringify([{product_id:rice.id,quality_id:rice.quality,quantity:1}])]);
 assert.equal(await value(),beforeTransfer);assert.equal((await report()).cogs,beforeTransferCogs);
@@ -116,7 +143,73 @@ const blendReturn=(await db.query("select request_bill_return('purchase',$1,'Car
 await db.query("select review_bill_return($1,true,'Approved')",[blendReturn]);
 assert.equal((await db.query('select * from stock_lot_valuations() where product_id=$1',[blend.id])).rows.length,0);assert.equal((await report()).purchaseCostVariance,-100);
 assert.ok(Math.abs((await report()).closingInventory-await value())<0.000001);
-const reconciled=await report();assert.equal(reconciled.revenue,1320);assert.equal(reconciled.cogs,347.5);assert.equal(reconciled.grossProfit,972.5);assert.equal(reconciled.operatingExpenses,0);assert.equal(reconciled.netProfit,840);assert.equal(reconciled.closingInventory,375);
+const reconciled=await report();assert.equal(reconciled.revenue,1460);assert.equal(reconciled.cogs,417.5);assert.equal(reconciled.grossProfit,1042.5);assert.equal(reconciled.operatingExpenses,0);assert.equal(reconciled.netProfit,910);assert.equal(reconciled.closingInventory,405);
+// P&L edge cases: center isolation, Sri Lanka month boundaries, and
+// production expenses capitalized in a later reporting period.
+async function buyAt(p,qty,price,number,centerId,locationId){
+ return (await db.query("select * from confirm_queued_purchase_with_lots($1,$2,$3,'P&L edge test',$4::jsonb,$5::jsonb)",[randomUUID(),centerId,supplier,JSON.stringify([{product_id:p.id,quality_id:p.quality,location_id:locationId,quantity:qty,actual_price:price,lot_selection:{mode:'number',number}}]),JSON.stringify([{method:'credit',amount:qty*price}])])).rows[0];
+}
+async function sellAt(p,quantity,price,centerId,locationId){
+ return (await db.query("select confirm_center_sale($1,$2,null,'P&L edge test',$3::jsonb,$4::jsonb) id",[randomUUID(),centerId,JSON.stringify([{product_id:p.id,quality_id:p.quality,location_id:locationId,quantity,unit_price:price}]),JSON.stringify([{method:'cash',amount:quantity*price}])])).rows[0].id;
+}
+// A second center must be included in the all-centers report and excluded
+// from the first center's report without leaking values across the filter.
+const center2=randomUUID(),loc3=randomUUID();
+// Seed the second center as the database owner: this test targets P&L report
+// center filtering, not the separate center-creation RLS policy.
+await db.exec('reset role');
+await db.query("insert into centers(id,organization_id,code,name,allow_multiple_locations) values($1,$2,'C2','Second Center',true)",[center2,org]);
+await db.query("insert into locations(id,center_id,code,name,is_default) values($1,$2,'MAIN','Second Center Main',true)",[loc3,center2]);
+await db.exec('set role authenticated');
+const centerProduct=await product('CENTER_SCOPE');
+await buyAt(centerProduct,2,10,'CENTER-SCOPE',center2,loc3);
+await sellAt(centerProduct,1,25,center2,loc3);
+const allCenters=await report();
+const secondCenter=(await db.query("select profit_loss_report('2020-01-01','2099-12-31',$1) r",[center2])).rows[0].r;
+const firstCenter=(await db.query("select profit_loss_report('2020-01-01','2099-12-31',$1) r",[center])).rows[0].r;
+assert.equal(secondCenter.revenue,25);assert.equal(secondCenter.cogs,10);assert.equal(secondCenter.netProfit,15);
+assert.equal(firstCenter.revenue,allCenters.revenue-25);assert.equal(firstCenter.cogs,allCenters.cogs-10);
+assert.equal(allCenters.revenue,firstCenter.revenue+secondCenter.revenue);
+assert.equal(allCenters.cogs,firstCenter.cogs+secondCenter.cogs);
+
+// Reports use inclusive Sri Lanka calendar dates, including the exact
+// 23:59:59 -> 00:00:00 month transition.
+const monthProduct=await product('MONTH_BOUNDARY');
+await buyAt(monthProduct,2,10,'MONTH-BOUNDARY',center,loc);
+const monthSale=await sellAt(monthProduct,1,50,center,loc);
+await db.exec('reset role');
+await db.exec('alter table public.sales_orders disable trigger all; alter table public.stock_movements disable trigger all;');
+await db.query("update sales_orders set confirmed_at='2025-01-31 18:29:59+00' where id=$1",[monthSale]);
+await db.query("update stock_movements set created_at='2025-01-31 18:29:59+00' where reference_type='sales_order' and reference_id=$1",[monthSale]);
+await db.exec('alter table public.sales_orders enable trigger all; alter table public.stock_movements enable trigger all; set role authenticated');
+let january=(await db.query("select profit_loss_report('2025-01-01','2025-01-31') r")).rows[0].r;
+let february=(await db.query("select profit_loss_report('2025-02-01','2025-02-28') r")).rows[0].r;
+assert.equal(january.revenue,50);assert.equal(january.cogs,10);
+assert.equal(february.revenue,0);assert.equal(february.cogs,0);
+await db.exec('reset role');
+await db.exec('alter table public.sales_orders disable trigger all; alter table public.stock_movements disable trigger all;');
+await db.query("update sales_orders set confirmed_at='2025-01-31 18:30:00+00' where id=$1",[monthSale]);
+await db.query("update stock_movements set created_at='2025-01-31 18:30:00+00' where reference_type='sales_order' and reference_id=$1",[monthSale]);
+await db.exec('alter table public.sales_orders enable trigger all; alter table public.stock_movements enable trigger all; set role authenticated');
+january=(await db.query("select profit_loss_report('2025-01-01','2025-01-31') r")).rows[0].r;
+february=(await db.query("select profit_loss_report('2025-02-01','2025-02-28') r")).rows[0].r;
+assert.equal(january.revenue,0);assert.equal(january.cogs,0);
+assert.equal(february.revenue,50);assert.equal(february.cogs,10);
+
+// An expense incurred in December but capitalized when production completes
+// in January is reclassified in January. This intentionally makes January's
+// operating-expense subtotal negative, rather than double-counting the cost.
+await db.exec('reset role');
+await db.exec('alter table public.expenses disable trigger all; alter table public.manufacturing_orders disable trigger all;');
+await db.query("update expenses set expense_date='2025-12-31' where id=any($1::uuid[])",[[laborExpense,externalExpense]]);
+await db.query("update manufacturing_orders set completed_at='2026-01-15 00:00:00+05:30' where id=$1",[external]);
+await db.exec('alter table public.expenses enable trigger all; alter table public.manufacturing_orders enable trigger all; set role authenticated');
+const capitalizationPeriod=(await db.query("select profit_loss_report('2026-01-01','2026-01-31') r")).rows[0].r;
+assert.equal(capitalizationPeriod.recordedExpenses,0);
+assert.equal(capitalizationPeriod.capitalizedExpenses,19);
+assert.equal(capitalizationPeriod.operatingExpenses,-19);
+assert.equal(capitalizationPeriod.netProfit,19);
+
 // P&L permissions and center scoping are checked inside the database RPC.
 await assert.rejects(()=>db.query("select profit_loss_report('2020-01-01','2099-12-31',$1)",[randomUUID()]),/Center access/);
 await assert.rejects(()=>db.query('update manufacturing_cost_entries set amount=0 where order_id=$1',[order]),/permission denied|immutable/);
@@ -126,4 +219,4 @@ await db.query("select set_config('test.user',$1,false)",[outsider]);await db.ex
 await db.exec('reset role');await db.query("select set_config('test.user','',false)");
 await db.query("update profiles set permissions=array['dashboard'],role='center_user' where id=$1",[outsider]);await db.query("select set_config('test.user',$1,false)",[outsider]);await db.exec('set role authenticated');
 await assert.rejects(()=>report(),/access|permission/i);
-await db.close();console.log('PASS actual selected/reused lot cost, labor/fee/packaging absorption once, immutable exact output allocations, draft/completion retry/rollback, partial-sale COGS/returns, unsold inventory, P&L and tenant isolation.');
+await db.close();console.log('PASS lot valuation, manufacturing absorption, sales returns/cancellations, return-cancellation guard, P&L reconciliation and tenant isolation.');
