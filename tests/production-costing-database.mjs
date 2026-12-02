@@ -155,8 +155,12 @@ async function sellAt(p,quantity,price,centerId,locationId){
 // A second center must be included in the all-centers report and excluded
 // from the first center's report without leaking values across the filter.
 const center2=randomUUID(),loc3=randomUUID();
+// Seed the second center as the database owner: this test targets P&L report
+// center filtering, not the separate center-creation RLS policy.
+await db.exec('reset role');
 await db.query("insert into centers(id,organization_id,code,name,allow_multiple_locations) values($1,$2,'C2','Second Center',true)",[center2,org]);
 await db.query("insert into locations(id,center_id,code,name,is_default) values($1,$2,'MAIN','Second Center Main',true)",[loc3,center2]);
+await db.exec('set role authenticated');
 const centerProduct=await product('CENTER_SCOPE');
 await buyAt(centerProduct,2,10,'CENTER-SCOPE',center2,loc3);
 await sellAt(centerProduct,1,25,center2,loc3);
