@@ -32,17 +32,32 @@ export default async function ProfitLossPage({searchParams}:{searchParams:Promis
   </form>
   {error?<section className="panel pnl-error-card"><p className="alert error" role="alert">{error.message}</p><p>This report requires Payment Reports, Sales, Inventory and Expenses module access.</p></section>:<section className="panel pnl-results-card">
    <div className="pnl-results-heading"><div><span className="eyebrow dark">REPORT SUMMARY</span><h2>Financial overview</h2><p>Values for the selected reporting period.</p></div><span className="pnl-period"><CalendarDays size={14}/>{from} – {to}</span></div>
-   <div className="pnl-table-wrap">
-    <table className="pnl-table">
-     <thead><tr><th scope="col">Section</th><th scope="col">Financial item</th><th scope="col" className="pnl-amount-heading">Amount (LKR)</th></tr></thead>
-     <tbody>{rows.map(([label,key])=>{
-      const section=key==="revenue"?"Revenue":key==="cogs"?"Direct costs":key==="grossProfit"?"Profit":key==="recordedExpenses"||key==="capitalizedExpenses"||key==="operatingExpenses"?"Expenses":key==="scrapLoss"||key==="purchaseCostVariance"?"Adjustments":key==="netProfit"?"Final result":"Inventory";
-      const note=key==="recordedExpenses"?"Total expenses recorded during this period":key==="capitalizedExpenses"?"Expenses transferred into completed production":key==="operatingExpenses"?"Recorded expenses less capitalized expenses":key==="grossProfit"?"Revenue less cost of goods sold":key==="netProfit"?"Profit after operating expenses and adjustments":key==="closingInventory"?"Value of stock remaining at period end":"";
-      const rowClass=key==="grossProfit"?"pnl-table-subtotal":key==="recordedExpenses"?"pnl-table-recorded":key==="netProfit"?"pnl-table-net":key==="closingInventory"?"pnl-table-inventory":"";
-      return <tr key={key} className={rowClass}><td><span className={`pnl-section-tag pnl-section-${section.toLowerCase().replaceAll(" ","-")}`}>{section}</span></td><td><span className="pnl-table-label">{label}</span>{note&&<small className="pnl-table-note">{note}</small>}</td><td className="pnl-table-amount">{money(data?.[key])}</td></tr>;
-     })}</tbody>
-    </table>
+   <div className="pnl-overview-grid">
+    <article className="pnl-metric pnl-metric-revenue"><span className="pnl-metric-label">Sales revenue</span><strong>{money(data?.revenue)}</strong><small>Confirmed sales less approved returns</small></article>
+    <article className="pnl-metric pnl-metric-gross"><span className="pnl-metric-label">Gross profit</span><strong>{money(data?.grossProfit)}</strong><small>Revenue less cost of goods sold</small></article>
+    <article className="pnl-metric pnl-metric-net"><span className="pnl-metric-label">Net operating profit</span><strong>{money(data?.netProfit)}</strong><small>After operating expenses and adjustments</small></article>
    </div>
+   <div className="pnl-statement-grid">
+    <section className="pnl-statement-card">
+     <div className="pnl-statement-title"><span className="pnl-statement-icon pnl-icon-income">↗</span><div><h3>Income &amp; direct costs</h3><p>How sales turn into gross profit</p></div></div>
+     <div className="pnl-detail-row"><div><span>Sales revenue</span><small>Net confirmed sales</small></div><strong>{money(data?.revenue)}</strong></div>
+     <div className="pnl-detail-row"><div><span>Cost of goods sold</span><small>Stock cost of items sold</small></div><strong>{money(data?.cogs)}</strong></div>
+     <div className="pnl-detail-total pnl-total-gross"><span>Gross profit</span><strong>{money(data?.grossProfit)}</strong></div>
+    </section>
+    <section className="pnl-statement-card">
+     <div className="pnl-statement-title"><span className="pnl-statement-icon pnl-icon-expense">−</span><div><h3>Expenses &amp; adjustments</h3><p>How operating costs are treated</p></div></div>
+     <div className="pnl-detail-row pnl-expense-focus"><div><span>Recorded expenses</span><small>Total expenses entered for this period</small></div><strong>{money(data?.recordedExpenses)}</strong></div>
+     <div className="pnl-detail-row"><div><span>Capitalized into production</span><small>Transferred to completed production cost</small></div><strong>{money(data?.capitalizedExpenses)}</strong></div>
+     <div className="pnl-detail-total"><span>Operating expenses after capitalization</span><strong>{money(data?.operatingExpenses)}</strong></div>
+     <div className="pnl-detail-row"><div><span>Scrap loss</span><small>Inventory value written off as scrap</small></div><strong>{money(data?.scrapLoss)}</strong></div>
+     <div className="pnl-detail-row"><div><span>Purchase return cost variance</span><small>Gain or loss from purchase returns</small></div><strong>{money(data?.purchaseCostVariance)}</strong></div>
+    </section>
+   </div>
+   <section className="pnl-final-card">
+    <div><span className="pnl-final-kicker">BOTTOM LINE</span><h3>Net operating profit</h3><p>Gross profit less operating expenses, scrap loss and adjusted for purchase return variance</p></div>
+    <strong>{money(data?.netProfit)}</strong>
+   </section>
+   <section className="pnl-inventory-card"><div><span className="pnl-inventory-symbol">▦</span><div><strong>Closing inventory valuation</strong><small>Value of stock remaining at the end of the selected period</small></div></div><strong>{money(data?.closingInventory)}</strong></section>
    <div className="pnl-report-notes"><p>Unsold production remains in inventory. Linked production expenses are reclassified once; supplier payments and cash movements are not additional expenses.</p><small>Management valuation subledger, not a statutory general ledger. Taxes, depreciation and other unrecorded accounting adjustments are outside this report.</small></div>
   </section>}
  </main>;
