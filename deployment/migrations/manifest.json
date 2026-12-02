@@ -328,6 +328,11 @@
       "kind": "migration"
     },
     {
+      "file_name": "068_drying_fifo_auto_consumption.sql",
+      "sha256": "136064b58c82da07ac7f1795251fe740f90fae26c50130186a26c9d9fa5c472a",
+      "kind": "migration"
+    },
+    {
       "file_name": "073_manufacturing_bom_categories.sql",
       "sha256": "eaacc841fe39963aa5c6f803c01f6e653d55b07233f6adee1bb439696f66a1c2",
       "kind": "migration"
