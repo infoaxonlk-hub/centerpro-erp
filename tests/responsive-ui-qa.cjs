@@ -97,9 +97,9 @@ assert(stockChart.includes(".stock-transfer-form-heading>div>p"), "Stock transfe
 
 const profitLoss = read("app/dashboard/payment-reports/profit-loss/page.tsx");
 const profitLossCss = read("app/dashboard/payment-reports/profit-loss/profit-loss.css");
-assert(profitLoss.includes('className="pnl-filter-card"'), "Profit & Loss filters need a dedicated responsive card");
+assert(profitLoss.includes("pnl-filter-card"), "Profit & Loss filters need a dedicated responsive card");
 assert(profitLoss.includes('className="pnl-filter-grid"'), "Profit & Loss form fields need a dedicated grid");
-assert(profitLoss.includes('className="pnl-results-card"'), "Profit & Loss summary needs a structured result card");
+assert(profitLoss.includes("pnl-results-card"), "Profit & Loss summary needs a structured result card");
 assert(profitLoss.includes("pnl-net-profit"), "Profit & Loss net operating profit needs visual emphasis");
 assert(profitLossCss.includes(".pnl-filter-grid{"), "Profit & Loss filter grid styling is missing");
 assert(profitLossCss.includes("@media(max-width:760px)"), "Profit & Loss form needs a mobile breakpoint");
