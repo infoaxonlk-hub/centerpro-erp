@@ -44,3 +44,14 @@
 .fsn-heading{flex-wrap:wrap}.fsn-heading>div{flex:1 1 420px}
 .stock-adjust-form{max-width:900px}.stock-adjust-form>p,.stock-history-table>p{color:var(--muted)}.stock-adjust-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:22px 0}.stock-adjust-grid label,.stock-adjust-count label,.stock-adjust-field,.stock-history-picker label{display:grid;gap:7px;font-weight:700}.stock-adjust-grid select,.stock-adjust-count input,.stock-adjust-field input,.stock-adjust-field textarea,.stock-history-picker select{width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink)}.stock-adjust-count{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;align-items:center;margin:18px 0;padding:15px;background:#f8f6ff;border-radius:12px}.stock-adjust-count>span{display:grid;gap:6px}.stock-adjust-field{margin:16px 0}.stock-history-picker{display:flex;align-items:end;gap:12px}.stock-history-picker label{flex:1}.stock-history-table{overflow:hidden}.stock-history-scroll{overflow-x:auto}.stock-history-scroll table{min-width:950px}.stock-history-pages{display:flex;gap:10px;margin-top:15px}@media(max-width:680px){.stock-adjust-grid,.stock-adjust-count{grid-template-columns:1fr}.stock-history-picker{display:grid}}
 .stock-history-picker{flex-wrap:wrap}.stock-history-picker label:not(:first-child){flex:0 1 170px}.stock-history-picker input{height:42px;width:100%;border:1px solid var(--line);border-radius:9px;padding:8px}@media(max-width:680px){.stock-history-picker label:not(:first-child){flex:1}}
+
+/* Keep stock-transfer helper descriptions visually secondary on mobile. */
+@media(max-width:760px){
+ .stock-transfer-form-heading>div>p,
+ .stock-transfer-item-heading>div>p{
+  max-width:58ch;
+  font-size:13px;
+  line-height:1.45;
+ }
+ .stock-transfer-form-heading{gap:10px}
+}

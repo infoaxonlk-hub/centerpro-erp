@@ -52,3 +52,74 @@ const masterManager = read("app/dashboard/masters/masters-manager.tsx");
 assert(masterManager.includes('className="segmented master-tabs"'), "Master tabs must use the equal-width layout");
 assert(masterStyles.includes("grid-template-columns: repeat(3, minmax(0, 1fr))"), "Master tabs must use three equal, shrinkable columns");
 assert(masterStyles.includes("text-overflow: ellipsis"), "Long tab labels must not overflow the mobile tab bar");
+
+const creditStyles = read("app/credit-ledger.css");
+const creditLedger = read("components/credit-ledger.tsx");
+assert(creditLedger.includes('className="credit-select-filter"'), "Customer receivables order/customer filters need a dedicated mobile control class");
+assert(creditStyles.includes(".credit-select-filter{"), "Credit select filters must stack on mobile");
+assert(creditStyles.includes(".credit-select-filter select{"), "Credit select controls need a dedicated responsive style");
+assert(creditStyles.includes("min-height:44px") && creditStyles.includes("width:100%"), "Credit select controls must be full-width and touch-friendly");
+assert(creditStyles.includes("font-size:16px"), "Credit select controls must use readable mobile text");
+assert(creditStyles.includes("@media(max-width:360px)"), "Credit summary cards must stack on narrow phones");
+assert(creditStyles.includes("overflow-wrap:anywhere"), "Credit payment actions must not overflow narrow cards");
+
+const stockView = read("app/dashboard/stock/stock-view.tsx");
+const stockCards = read("app/dashboard/stock/stock-cards.css");
+assert(stockView.includes('className="stock-description"'), "Stock page description must be collapsible");
+assert(!stockView.includes("stock-scrap-heading-actions"), "Stock explorer heading action buttons should stay removed");
+assert(stockView.includes("Lot / Batch view"), "Lot view must be available as a filter");
+assert(stockView.includes("lotNumber}`"), "Global stock search must include lot numbers");
+assert(stockView.includes("lotNumberMatchesSearch"), "A lot-number search should show matching lot balances");
+assert(!stockView.includes("stock-metrics"), "Stock summary metric cards should be removed");
+assert(!stockView.includes("stock-lot-filter-panel"), "Separate lot filter panel should be removed");
+assert(stockCards.includes(".stock-description summary"), "Collapsible stock description needs visible toggle styling");
+assert(stockCards.includes(".stock-filter-panel .stock-filters"), "Lot view filter must use the existing responsive filter grid");
+
+assert(stockView.includes('className="stock-view-actions"'), "Stock view selector must use a separate icon button group");
+assert(stockView.includes('LayoutGrid') && stockView.includes('Table') && stockView.includes('BarChart3') && stockView.includes('Activity'), "Stock view buttons need meaningful icons for cards, table, graph and FSN");
+assert(stockView.includes('title={option.label}') && stockView.includes('aria-label={option.label}'), "Stock view icon buttons need accessible names and tooltips");
+assert(stockView.includes('aria-pressed={view===option.value}'), "Selected stock view must be exposed accessibly");
+assert(!stockView.includes("stock-view-menu"), "Text dropdown stock view menu should be removed");
+assert(!stockView.includes('className="stock-view-picker"'), "Inline stock view dropdown should be removed");
+assert(stockCards.includes(".stock-view-icon-button"), "Stock view icon buttons need their own styling");
+assert(stockCards.includes(".stock-view-icon-button.selected"), "Selected stock view icon needs a visible active state");
+
+const stockChart = read("app/dashboard/stock/stock-chart.css");
+const responsiveLayout = read("app/responsive-layout.css");
+assert(stockView.includes('className="fsn-table-scroll cp-responsive-table"'), "FSN stock table must use responsive mobile cards");
+for (const label of ['data-label="Center"','data-label="Product"','data-label="Quality"','data-label="Movement class"','data-label="Sale orders"','data-label="Net sold"','data-label="On hand"','data-label="Last sale"']) {
+  assert(stockView.includes(label), "FSN mobile card is missing "+label);
+}
+assert(stockCards.includes(".stock-explorer .fsn-heading{grid-template-columns:minmax(0,1fr)"), "FSN filters must stack into one mobile column");
+assert(stockCards.includes(".stock-explorer .fsn-heading :is(input,select)"), "FSN date and period controls must have mobile sizing");
+assert(responsiveLayout.includes(".app-shell .page-content .page-heading>div:first-child>p"), "Common page descriptions need compact mobile typography");
+assert(stockChart.includes(".stock-transfer-form-heading>div>p"), "Stock transfer helper descriptions need compact mobile typography");
+
+const profitLoss = read("app/dashboard/payment-reports/profit-loss/page.tsx");
+const profitLossCss = read("app/dashboard/payment-reports/profit-loss/profit-loss.css");
+assert(profitLoss.includes("pnl-filter-card"), "Profit & Loss filters need a dedicated responsive card");
+assert(profitLoss.includes('className="pnl-filter-grid"'), "Profit & Loss form fields need a dedicated grid");
+assert(profitLoss.includes("pnl-results-card"), "Profit & Loss summary needs a structured result card");
+assert(profitLoss.includes("pnl-net-profit"), "Profit & Loss net operating profit needs visual emphasis");
+assert(profitLossCss.includes(".pnl-filter-grid{"), "Profit & Loss filter grid styling is missing");
+assert(profitLossCss.includes("@media(max-width:760px)"), "Profit & Loss form needs a mobile breakpoint");
+assert(profitLossCss.includes("grid-template-columns:minmax(0,1fr)"), "Profit & Loss fields must stack on phones");
+assert(profitLossCss.includes(".pnl-line.pnl-net-profit"), "Net operating profit needs highlighted summary styling");
+
+assert(responsiveLayout.includes(".app-shell .topbar-actions .notification-bell .bell-button"), "Mobile notification control needs a compact header size");
+assert(responsiveLayout.includes("#appearance-settings-slot .appearance-icon-button"), "Mobile appearance settings control needs a compact header size");
+assert(responsiveLayout.includes("width:38px") && responsiveLayout.includes("height:38px"), "Header icon controls must be 38px on mobile");
+assert(responsiveLayout.includes("width:18px") && responsiveLayout.includes("height:18px"), "Header SVG icons must be 18px on mobile");
+
+const appShell = read("components/app-shell.tsx");
+const actionSubmit = read("components/action-submit.tsx");
+assert(appShell.includes('className="ghost topbar-business-link"') && appShell.includes("<Building2"), "Businesses header action needs a meaningful building icon");
+assert(appShell.includes('className="ghost topbar-signout"') && appShell.includes("<LogOut"), "Sign out header action needs a meaningful logout icon");
+assert(actionSubmit.includes("icon?:ReactNode") && actionSubmit.includes("{!pending&&icon}"), "ActionSubmit must render optional icons without changing pending state");
+assert(responsiveLayout.includes(".topbar-business-link") && responsiveLayout.includes(".topbar-signout"), "Text header actions need compact mobile spacing");
+
+assert(appShell.includes('aria-label="Businesses"') && appShell.includes('title="Businesses"'), "Icon-only Businesses control must retain an accessible name and tooltip");
+assert(appShell.includes('ariaLabel="Sign out"') && appShell.includes('title="Sign out"'), "Icon-only Sign out control must retain an accessible name and tooltip");
+assert(responsiveLayout.includes(".topbar-actions .topbar-action-label") && responsiveLayout.includes(".action-submit-label"), "Mobile header action labels must be visually hidden while remaining accessible");
+assert(responsiveLayout.includes("flex:0 0 38px") && responsiveLayout.includes("max-width:38px"), "Mobile Businesses and Sign out controls must be fixed-width icon buttons");
+assert(responsiveLayout.includes("text-overflow:ellipsis"), "Long user names must stay on one line in the mobile header");
