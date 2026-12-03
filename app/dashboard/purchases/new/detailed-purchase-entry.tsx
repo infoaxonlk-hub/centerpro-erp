@@ -105,10 +105,9 @@ export function DetailedPurchaseEntry({
             <div className="detail-product-list">
               {filtered.map(product => {
                 const qualities = product.product_qualities.filter(q => q.is_active);
-                const quality = qualities.length === 1 ? qualities[0] : null;
                 return <button key={product.id} type="button" className="detail-product-choice" disabled={visibleLines.some(l=>l.product_id===product.id)} title={visibleLines.some(l=>l.product_id===product.id)?"Already selected. Edit its single total weighing.":undefined} onClick={() => onSelectProduct(product)}>
-                  <span><strong>{product.name}</strong><small>{product.code} · {product.category || "Uncategorized"} · {product.unit_of_measure}</small></span>
-                  <b>{quality ? "＋ Select" : `${qualities.length} qualities`}</b>
+                  <span><strong>{product.name}</strong><small>{product.code} · {product.category || "Uncategorized"} · {product.unit_of_measure}{qualities.length>1?` · ${qualities.length} qualities`:""}</small></span>
+                  <Plus className="detail-product-add-icon" size={20} aria-hidden="true"/>
                 </button>;
               })}
               {!filtered.length && <p className="detail-empty-products">No active products match this search.</p>}

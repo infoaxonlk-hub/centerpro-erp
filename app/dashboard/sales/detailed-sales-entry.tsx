@@ -93,7 +93,7 @@ export function DetailedSalesEntry({center, customers, customerId, onCustomerCha
             const availableTotal = locations.reduce((sum, loc) => sum + Math.max(0, available(quality.id, loc.id) - used(quality.id, loc.id)), 0);
             return <button type="button" key={quality.id} className="detail-product-choice" disabled={!stockReady || availableTotal < .001} onClick={() => {onAddProduct(product, quality.id);setShowPicker(false);}}>
               <span><strong>{product.name}</strong><small>{product.code} · {quality.name} · {product.unit_of_measure}</small><small>{number(availableTotal)} available · {savedPrice(quality.id) ? money(savedPrice(quality.id)) : "Enter selling price"}</small></span>
-              <b>{!stockReady ? "Checking…" : availableTotal < .001 ? "Out of stock" : "+ Add"}</b>
+              {!stockReady || availableTotal < .001 ? <small className="detail-product-status">{!stockReady ? "Checking…" : "Out of stock"}</small> : <Plus className="detail-product-add-icon" size={20} aria-hidden="true"/>}
             </button>;
           })}
           {!filtered.length && <p className="detail-empty-products">No active products found.</p>}
