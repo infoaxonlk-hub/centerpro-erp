@@ -41,11 +41,13 @@ export function SalesPOS({organizationId,centers,customers:initialCustomers,prod
   const params=new URL(window.location.href).searchParams;
   const id=params.get("draft");
   setDraftKey(id&&/^[a-f0-9-]{36}$/i.test(id)?`${baseDraftKey}:${id}`:baseDraftKey);
+  try{const saved=localStorage.getItem(`centerpro-sales-view:${baseDraftKey}`);if(saved==="pos"||saved==="detailed")setEntryMode(saved);}catch{/* Private browsing may block storage. */}
   setDraftBooted(true);
  },[baseDraftKey]);
  useEffect(()=>{if(!showDraftMenu)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape")setShowDraftMenu(false);};window.addEventListener("keydown",close);return()=>window.removeEventListener("keydown",close);},[showDraftMenu]);
  function changeEntryMode(mode:"pos"|"detailed"){
   setEntryMode(mode);
+  try{localStorage.setItem(`centerpro-sales-view:${baseDraftKey}`,mode);}catch{/* Keep current view even without storage. */}
   setError("");
  }
  function draftSnapshot():SaleDraft{return {centerId,lines,payments,customerId,notes,checkout,laborSessionId,laborLoadCount,entryMode,requestId:requestId.current};}
@@ -91,7 +93,7 @@ export function SalesPOS({organizationId,centers,customers:initialCustomers,prod
     setCenterId(draft.centerId);setLines(draft.lines);setPayments(draft.payments);
     setCustomerId(draft.customerId);setNotes(draft.notes);setCheckout(draft.checkout);
     setLaborSessionId(draft.laborSessionId??"");setLaborLoadCount(draft.laborLoadCount??"0");
-    if(draft.lines.length||draft.checkout)setEntryMode(draft.entryMode==="detailed"?"detailed":"pos");
+    if((draft.lines.length||draft.checkout)&&(draft.entryMode==="detailed"||draft.entryMode==="pos"))setEntryMode(draft.entryMode);
     requestId.current=draft.requestId??null;
    }
    // Pending sales are separate from unfinished drafts. Never bind a queued sale

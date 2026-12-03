@@ -24,6 +24,8 @@ for(const check of [
  ['temporary reference', 'draftReference'],
  ['accessible view selection', 'aria-label="Sales view"'],
  ['manual view selection', '<option value="detailed">Paddy Purchasing</option>'],
+ ['read last selected sales view', 'localStorage.getItem(`centerpro-sales-view:${baseDraftKey}`)'],
+ ['persist selected sales view', 'localStorage.setItem(`centerpro-sales-view:${baseDraftKey}`,mode)'],
  ['detailed view', '<DetailedSalesEntry'],
  ['consistent compact header', 'className="purchase-order-topbar sales-order-topbar"'],
  ['payments carried with draft', 'centerId,lines,payments,customerId,notes,checkout,laborSessionId,laborLoadCount,entryMode,requestId:requestId.current'],

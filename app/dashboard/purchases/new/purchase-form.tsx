@@ -216,11 +216,16 @@ export function PurchaseForm({
     const params = new URL(window.location.href).searchParams;
     const id = params.get("draft");
     setDraftKey(id && /^[a-f0-9-]{36}$/i.test(id) ? `${baseDraftKey}:${id}` : baseDraftKey);
+    try {
+      const saved = localStorage.getItem(`centerpro-purchase-view:${baseDraftKey}`);
+      if (saved === "pos" || saved === "detailed") setEntryMode(saved);
+    } catch { /* Private browsing may block storage. */ }
     setDraftBooted(true);
   }, [baseDraftKey]);
   function changeEntryMode(mode: "pos" | "detailed") {
     if(mode==="pos"&&sacksRequired){notify("Remove sack-tracked items before switching to POS.","error");return;}
     setEntryMode(mode);
+    try { localStorage.setItem(`centerpro-purchase-view:${baseDraftKey}`, mode); } catch { /* Keep current view even without storage. */ }
     setError("");
   }
   useEffect(() => {
@@ -283,8 +288,8 @@ export function PurchaseForm({
           setCheckout(draft.checkout);
           setLaborSessionId(draft.laborSessionId ?? "");
           setLaborLoadCount(draft.laborLoadCount ?? "0");
-          // Resume an existing order in its saved mode; new orders start in POS.
-          if (draft.lines.length || draft.checkout) setEntryMode(draft.entryMode === "detailed" ? "detailed" : "pos");
+          // Resume a populated draft in its saved mode without changing the last selected preference.
+          if ((draft.lines.length || draft.checkout) && (draft.entryMode === "detailed" || draft.entryMode === "pos")) setEntryMode(draft.entryMode);
           requestId.current = draft.requestId ?? null;
         }
         // Legacy queued purchase screen only for the original draft URL.
@@ -813,6 +818,10 @@ export function PurchaseForm({
               <button
                 className="primary"
                 onClick={() => {
+                  try {
+                    const saved = localStorage.getItem(`centerpro-purchase-view:${baseDraftKey}`);
+                    if (saved === "pos" || saved === "detailed") setEntryMode(saved);
+                  } catch { /* Keep the current view. */ }
                   setDone(null);
                   setCheckout(false);
                   setLines([]);
