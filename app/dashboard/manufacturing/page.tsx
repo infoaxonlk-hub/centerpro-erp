@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Factory, PackageCheck, PackageOpen, Sun, Wheat } from "lucide-react";
+import { Factory, ListTree, PackageCheck, PackageOpen, Sun, Wheat } from "lucide-react";
 import { requirePermission } from "@/lib/access";
 import { ManufacturingWorkspace,type Row } from "./workspace";
 import {readAll} from "@/lib/read-all";
@@ -14,7 +14,7 @@ export default async function ManufacturingPage(){
  const drying=errorOrders.filter(x=>x.process_type==="drying").length;
  const packing=errorOrders.filter(x=>x.process_type==="packing").length;
  return <div className="manufacturing-page">
-  <div className="page-heading manufacturing-heading"><div><span className="eyebrow dark">PRODUCTION WORKSPACE</span><h1>Manufacturing</h1><p>Manage paddy drying, milling, by-products and rice packing while keeping each batch traceable.</p></div><div className="manufacturing-actions"><Link className="ghost" href="/dashboard/manufacturing/recipes">Recipes / BoM</Link><Link className="ghost" href="/dashboard/manufacturing/orders/new?process=drying"><Sun size={16}/> Dry Paddy</Link><Link className="primary" href="/dashboard/manufacturing/orders/new?process=milling"><Wheat size={16}/> New production order</Link></div></div>
+  <div className="page-heading manufacturing-heading"><div><span className="eyebrow dark">PRODUCTION WORKSPACE</span><h1>Manufacturing</h1><p>Manage paddy drying, milling, by-products and rice packing while keeping each batch traceable.</p></div><div className="manufacturing-actions manufacturing-compact-actions"><Link className="ghost" href="/dashboard/manufacturing/recipes" aria-label="Recipes / BoM" title="Recipes / BoM"><ListTree size={15} aria-hidden="true"/><span>BoM</span></Link><Link className="ghost" href="/dashboard/manufacturing/orders/new?process=drying" aria-label="Dry Paddy" title="Dry Paddy"><Sun size={15} aria-hidden="true"/><span>Dry Paddy</span></Link><Link className="primary" href="/dashboard/manufacturing/orders/new?process=milling" aria-label="New production order" title="New production order"><Wheat size={15} aria-hidden="true"/><span>New Order</span></Link></div></div>
   <div className="manufacturing-metrics">
    <article className="metric"><span className="manufacturing-metric-icon violet"><Factory size={18}/></span><span>Draft orders</span><strong>{active}</strong><small>Saved, awaiting completion</small></article>
    <article className="metric"><span className="manufacturing-metric-icon green"><PackageCheck size={18}/></span><span>Completed orders</span><strong>{completed}</strong><small>All recorded production runs</small></article>
