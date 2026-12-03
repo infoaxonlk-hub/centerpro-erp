@@ -1,5 +1,6 @@
 "use client";
 
+import {MoneyInput} from "@/components/money-input";
 import {useMemo, useState} from "react";
 import {Plus, Search, Trash2, UserPlus} from "lucide-react";
 import type {Center, Customer, Line, Product} from "./types";
@@ -92,7 +93,7 @@ export function DetailedSalesEntry({center, customers, customerId, onCustomerCha
             const availableTotal = locations.reduce((sum, loc) => sum + Math.max(0, available(quality.id, loc.id) - used(quality.id, loc.id)), 0);
             return <button type="button" key={quality.id} className="detail-product-choice" disabled={!stockReady || availableTotal < .001} onClick={() => {onAddProduct(product, quality.id);setShowPicker(false);}}>
               <span><strong>{product.name}</strong><small>{product.code} · {quality.name} · {product.unit_of_measure}</small><small>{number(availableTotal)} available · {savedPrice(quality.id) ? money(savedPrice(quality.id)) : "Enter selling price"}</small></span>
-              <b>{!stockReady ? "Checking…" : availableTotal < .001 ? "Out of stock" : "+ Add"}</b>
+              {!stockReady || availableTotal < .001 ? <small className="detail-product-status">{!stockReady ? "Checking…" : "Out of stock"}</small> : <Plus className="detail-product-add-icon" size={20} aria-hidden="true"/>}
             </button>;
           })}
           {!filtered.length && <p className="detail-empty-products">No active products found.</p>}
@@ -111,7 +112,7 @@ export function DetailedSalesEntry({center, customers, customerId, onCustomerCha
               </select></label>
               <label>Quantity ({product.unit_of_measure})<input aria-label={`Quantity for ${product.name} row ${index + 1}`} type="number" inputMode="decimal" min="0.001" step="0.001" value={line.quantity} onChange={e => onUpdateLine(line.key, {quantity: e.target.value})}/></label>
               {product.tracks_sacks&&<label>Sacks (available: {availableSacks?.(line.quality_id,line.location_id)??"not counted"}; 0 for loose)<input aria-label={"Sacks for "+product.name+" row "+(index+1)} type="number" min="0" step="1" required value={line.sack_count??""} onChange={e=>onUpdateLine(line.key,{sack_count:e.target.value===""?undefined:Number(e.target.value)})}/></label>}
-              <label>Selling price (LKR)<input aria-label={`Selling price for ${product.name} row ${index + 1}`} type="number" inputMode="decimal" min="0.01" step="0.01" value={line.unit_price || ""} placeholder="Enter price" onChange={e => onUpdateLine(line.key, {unit_price: Number(e.target.value)})}/></label>
+              <label>Selling price (LKR)<MoneyInput aria-label={`Selling price for ${product.name} row ${index + 1}`} type="number" inputMode="decimal" min="0.01" step="0.01" value={line.unit_price || ""} placeholder="Enter price" onValueChange={value => onUpdateLine(line.key, {unit_price: Number(value)})}/></label>
               <button type="button" title="Remove line" aria-label={`Remove ${product.name} row ${index + 1}`} onClick={() => onRemoveLine(line.key)}><Trash2 size={17}/></button>
               <small className="sales-detail-availability">Available: {number(available(line.quality_id, line.location_id))} {product.unit_of_measure}
                 {invalidLine(line) && <b className="sales-line-error"> · Check stock, quantity and price</b>}</small>

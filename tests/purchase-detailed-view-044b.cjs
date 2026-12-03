@@ -9,12 +9,17 @@ const parsed = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, t
 assert.equal(parsed.parseDiagnostics.length, 0, 'Purchase form syntax must be valid');
 for (const expected of [
   'aria-label="Purchase view"',
-  '<option value="detailed">Detailed</option>',
+  '<option value="detailed">Paddy Purchasing</option>',
   'changeEntryMode(e.target.value as "pos" | "detailed")',
-  'localStorage.setItem("centerpro-purchase-view", mode)',
-  'savedPurchasePreference !== "detailed"',
+  'Select Paddy Purchasing from Purchase view',
+  'if ((draft.lines.length || draft.checkout) && (draft.entryMode',
+  'localStorage.getItem(`centerpro-purchase-view:${baseDraftKey}`)',
+  'localStorage.setItem(`centerpro-purchase-view:${baseDraftKey}`, mode)',
+  'entryMode==="pos"&&sacksRequired',
   '<DetailedPurchaseEntry',
   'Hold & new purchase',
   'quantityWithUnits',
 ]) assert(source.includes(expected), `Missing view restoration behavior: ${expected}`);
-console.log('PASS: Detailed Purchase Order view selector and draft preference safety');
+assert(!source.includes('sacksRequired?"detailed"'), 'Sack-tracked products must not force a mode change');
+assert.equal((source.match(/localStorage\.setItem\(`centerpro-purchase-view:/g)||[]).length,1,'Only explicit view changes should update the saved preference');
+console.log('PASS: Manual Paddy Purchasing selector and draft safety');

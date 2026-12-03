@@ -1,9 +1,10 @@
 "use client";
+import {moneyFormatter} from "@/lib/money";
 import Link from "next/link";
 import {useState} from "react";
 export type Party={id:string;name:string;phone:string|null;address:string|null;is_active?:boolean;center_id?:string;nic_or_registration?:string|null;bank_details?:string|null;notes?:string|null};
 export type PartyOrder={id:string;partyId:string|null;number:string;date:string;center:string;total:number;due:number;status:string};
-const money=(v:number)=>new Intl.NumberFormat("en-LK",{style:"currency",currency:"LKR"}).format(v);
+const money=(v:number)=>moneyFormatter.format(v);
 export function PartyDirectory({kind,parties,orders,createHref}:{kind:"supplier"|"customer";parties:Party[];orders:PartyOrder[];createHref:string}){
  const [search,setSearch]=useState(""),[status,setStatus]=useState("all"),[balance,setBalance]=useState("all"),[page,setPage]=useState(1),[selected,setSelected]=useState<string|null>(null),[view,setView]=useState("profile"),[orderSearch,setOrderSearch]=useState("");
  const label=kind==="supplier"?"Suppliers":"Customers",dueLabel=kind==="supplier"?"Payable":"Receivable",base=kind==="supplier"?"purchases":"sales";

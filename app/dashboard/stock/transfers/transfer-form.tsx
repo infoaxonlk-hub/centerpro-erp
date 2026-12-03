@@ -1,5 +1,6 @@
 "use client";
 
+import {moneyFormatter} from "@/lib/money";
 import {useMemo,useState} from "react";
 import {useRouter} from "next/navigation";
 import {ArrowLeftRight,MapPin,MoveRight,Search} from "lucide-react";
@@ -9,7 +10,7 @@ import {notify} from "@/components/feedback";
 export type TransferLocation={id:string;code:string;name:string};
 export type TransferCenter={id:string;code:string;name:string;locations:TransferLocation[]};
 export type TransferBalance={key:string;centerId:string;locationId:string;productId:string;qualityId:string;centerLabel:string;locationLabel:string;productCode:string;productName:string;qualityName:string;unit:string;quantity:number;value:number;tracksSacks?:boolean;sacks?:number};
-const money=new Intl.NumberFormat("en-LK",{style:"currency",currency:"LKR"});
+const money=moneyFormatter;
 
 export function StockTransferForm({centers,balances}:{centers:TransferCenter[];balances:TransferBalance[]}){
  const router=useRouter();

@@ -1,8 +1,9 @@
 "use client";
+import {moneyFormatter} from "@/lib/money";
 import {useState} from "react";
 import {saveProductImage} from "@/app/dashboard/masters/product-image-actions";
 export type CatalogProduct={id:string;code:string;name:string;category:string|null;unit_of_measure:string;tracks_sacks?:boolean;tracks_purchase_lots?:boolean;is_active:boolean;imageUrl?:string;product_qualities:{id:string;name:string;default_price:number|string;is_active:boolean}[]};
-const money=(n:number|string)=>new Intl.NumberFormat("en-LK",{style:"currency",currency:"LKR"}).format(Number(n));
+const money=(n:number|string)=>moneyFormatter.format(Number(n));
 export function ProductCatalog({products:initial,canEdit}:{products:CatalogProduct[];canEdit:boolean}){
  const[products,setProducts]=useState(initial),[search,setSearch]=useState(""),[category,setCategory]=useState(""),[status,setStatus]=useState("active"),[page,setPage]=useState(1),[selected,setSelected]=useState<string|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const q=search.toLowerCase(),filtered=products.filter(p=>(!q||`${p.code} ${p.name}`.toLowerCase().includes(q))&&(!category||p.category===category)&&(status==="all"||p.is_active===(status==="active"))),count=Math.max(1,Math.ceil(filtered.length/25)),current=Math.min(page,count),product=products.find(p=>p.id===selected);

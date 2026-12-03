@@ -33,7 +33,7 @@
 /* 046: Sales now uses the same compact order/draft bar as Purchases. */
 .sales-pos-full .sales-order-topbar{flex-shrink:0}
 .sales-pos-full .sales-detailed-scroll{flex:1;min-height:0;overflow-y:auto}
-.sales-pos-full .sales-detail-products{max-height:280px}
+
 .sales-pos-full .sales-detail-products button:disabled{opacity:.5;cursor:not-allowed}
 .sales-pos-full .sales-detail-line{display:grid;grid-template-columns:22px minmax(0,1.3fr) minmax(85px,.85fr) minmax(95px,.85fr) 36px;align-items:end;gap:8px;padding:9px 0;border-top:1px solid var(--line)}
 .sales-pos-full .sales-detail-line label{display:grid;min-width:0;gap:5px;font-size:11px;font-weight:750;color:var(--muted)}
@@ -51,7 +51,7 @@
  .sales-pos-full .sales-detail-line label:nth-of-type(3){grid-column:3}
  .sales-pos-full .sales-detail-line>button{grid-column:4;grid-row:2}
  .sales-pos-full .sales-detail-availability{grid-column:2/-1}
- .sales-pos-full .sales-detail-products{max-height:215px}
+
 }
 
 .sales-pos-full .sales-sack-line{grid-template-columns:22px minmax(0,1.2fr) repeat(3,minmax(75px,.8fr)) 36px}@media(max-width:600px){.sales-pos-full .sales-sack-line{grid-template-columns:18px repeat(2,minmax(0,1fr)) 36px}.sales-pos-full .sales-sack-line label:nth-of-type(4){grid-column:2/4;grid-row:3}.sales-pos-full .sales-sack-line input{font-size:16px}}

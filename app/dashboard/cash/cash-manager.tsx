@@ -1,4 +1,5 @@
 "use client";
+import {moneyFormatter} from "@/lib/money";
 import {readCashLedger} from "@/lib/cash-ledger";
 
 import {useMemo,useRef,useState} from "react";
@@ -9,7 +10,7 @@ type Center={id:string;code:string;name:string};
 type RelatedName={full_name:string}|{full_name:string}[]|null;
 type Entry={id:string;center_id:string;movement_type:string;amount:number|string;reference_type:string;note:string|null;created_at:string;centers:{name:string;code:string}|{name:string;code:string}[]|null;profiles:RelatedName};
 type Handover={id:string;center_id:string;issued_amount:number|string;received_amount:number|string|null;difference_amount:number|string|null;reference:string;issue_note:string|null;response_note:string|null;status:string;issued_at:string;responded_at:string|null;centers:{name:string;code:string}|{name:string;code:string}[]|null;issuer:RelatedName;receiver:RelatedName};
-const money=(n:number)=>new Intl.NumberFormat("en-LK",{style:"currency",currency:"LKR",maximumFractionDigits:2}).format(n);
+const money=(n:number)=>moneyFormatter.format(n);
 const one=<T,>(v:T|T[]|null)=>Array.isArray(v)?v[0]:v;
 export function CashManager({view,initialLedger,initialHandovers,centers,initialBalances,canIssue}:{view:"available"|"handovers"|"ledger";initialLedger:Entry[];initialHandovers:Handover[];centers:Center[];initialBalances:Array<{center_id:string;balance:number|null}>;canIssue:boolean}){
  const[ledger,setLedger]=useState(initialLedger),[handovers,setHandovers]=useState(initialHandovers),[show,setShow]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState("");

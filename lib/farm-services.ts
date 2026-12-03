@@ -1,3 +1,4 @@
+import {moneyFormatter} from "@/lib/money";
 export type FarmAdjustment={kind:'charge'|'deduction';description:string;amount:string|number};
 export type FarmSeason={id:string;name:string;is_active:boolean;is_default:boolean};
 export type FarmService={id:string;code:string;name:string;unit_of_measure:'Acre'|'Hour'|'KG';default_sales_price:number|string;is_active:boolean};
@@ -11,7 +12,7 @@ export function farmTotal(quantity:string|number,rate:string|number,adjustments:
  if(subtotal<=0||subtotal+charges-deductions<=0)throw new Error('Subtotal and total must be positive.');
  return{subtotal:subtotal/100,charges:charges/100,deductions:deductions/100,total:(subtotal+charges-deductions)/100};
 }
-export const farmMoney=(n:number)=>new Intl.NumberFormat('en-LK',{style:'currency',currency:'LKR'}).format(n);
+export const farmMoney=(n:number)=>moneyFormatter.format(n);
 export const farmStorageKey=(organization:string,user:string)=>`centerpro:farm:${organization}:${user}`;
 export function farmNetworkFailure(error:unknown){
  const value=error as {code?:string;message?:string};

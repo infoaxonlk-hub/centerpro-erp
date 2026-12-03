@@ -1,4 +1,5 @@
 "use client";
+import {moneyFormatter} from "@/lib/money";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { Building2,Plus,Landmark,ArrowDownToLine,X } from "lucide-react";
@@ -7,7 +8,7 @@ import { notify } from "@/components/feedback";
 
 type Bank={code:string;name:string};
 type Account={id:string;account_number:string;account_name:string|null;branch_name:string;branch_code:string;is_active:boolean;payment_banks:{code:string;name:string}|{code:string;name:string}[]|null;balance:number};
-const currency=(n:number)=>new Intl.NumberFormat("en-LK",{style:"currency",currency:"LKR"}).format(n);
+const currency=(n:number)=>moneyFormatter.format(n);
 const one=<T,>(v:T|T[]|null):T|null=>Array.isArray(v)?v[0]??null:v;
 export function BankWorkspace({banks,initialAccounts,organizationId}:{banks:Bank[];initialAccounts:Account[];organizationId:string}){
  const fundingRequest=useRef<string|null>(null);

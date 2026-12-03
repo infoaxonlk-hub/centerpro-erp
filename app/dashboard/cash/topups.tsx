@@ -1,5 +1,6 @@
 "use client";
 
+import {moneyFormatter} from "@/lib/money";
 import { useState } from "react";
 import { ArrowDownToLine, Banknote, CircleHelp, Clock3, Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -8,7 +9,7 @@ import { notify } from "@/components/feedback";
 type Center = { id: string; code: string; name: string };
 type Topup = { id: string; center_id: string; amount: number | string; reference: string; notes: string | null; status: string; created_at: string };
 
-const money = new Intl.NumberFormat("en-LK", { style: "currency", currency: "LKR" });
+const money = moneyFormatter;
 
 export function CashTopups({ centers, rows, isAdmin }: { centers: Center[]; rows: Topup[]; isAdmin: boolean }) {
   const [busy, setBusy] = useState(false);
