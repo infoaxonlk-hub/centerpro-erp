@@ -135,7 +135,7 @@ export function DetailedPurchaseEntry({
                 <div><small>Total sacks</small><strong>{productSacks.toLocaleString("en-LK")}</strong></div>
                 <div><small>Product total</small><strong>{money(productTotal)}</strong></div>
               </div>
-              <label className="detail-price-field">Purchase price per kg (LKR)<MoneyInput type="number" min="0" step="0.01" value={price} onChange={e => lines.forEach(line => onUpdateLine(line.key, { actual_price: Number(e.target.value) }))}/></label>
+              <label className="detail-price-field">Purchase price per kg (LKR)<MoneyInput type="number" min="0" step="0.01" value={price} onValueChange={value => lines.forEach(line => onUpdateLine(line.key, { actual_price: Number(value) }))}/></label>
               {center?.allow_multiple_locations && <label className="detail-location-field">Stock location<select value={lines[0]?.location_id ?? ""} onChange={e => lines.forEach(line => onUpdateLine(line.key, { location_id: e.target.value }))}><option value="">Select location</option>{center.locations.filter(l => l.is_active).map(location => <option key={location.id} value={location.id}>{location.code} · {location.name}</option>)}</select></label>}
               {product.tracks_purchase_lots&&<PurchaseLotFields organizationId={organizationId} productId={product.id} qualityId={quality.id} value={lines[0]?.lot_selection} onChange={lot_selection=>onUpdateLine(lines[0].key,{lot_selection})}/>}
               <div className="detail-weight-rows">

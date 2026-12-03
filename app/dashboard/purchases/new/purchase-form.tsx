@@ -1100,9 +1100,9 @@ export function PurchaseForm({
                           min="0"
                           step=".01"
                           value={line.actual_price}
-                          onChange={(e) =>
+                          onValueChange={value =>
                             update(line.key, {
-                              actual_price: Number(e.target.value),
+                              actual_price: Number(value),
                             })
                           }
                         />
@@ -1287,9 +1287,9 @@ export function PurchaseForm({
                             min="0.01"
                             step="0.01"
                             value={line.amount || ""}
-                            onChange={(e) =>
+                            onValueChange={value =>
                               updatePayment(line.key, {
-                                amount: Number(e.target.value),
+                                amount: Number(value),
                               })
                             }
                           />
