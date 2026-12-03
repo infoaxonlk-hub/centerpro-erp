@@ -1,9 +1,10 @@
 "use client";
+import {moneyFormatter} from "@/lib/money";
 import { useState } from "react";
 import { Bill, getBillDisplayLines, type BillData } from "@/components/bill";
 import "@/app/bill-detail.css";
 
-const money = (value: number) => new Intl.NumberFormat("en-LK", { style: "currency", currency: "LKR" }).format(value);
+const money = (value: number) => moneyFormatter.format(value);
 
 export function BillDetail({ data: bill }: { data: BillData }) {
   const [language, setLanguage] = useState<"en" | "si" | "ta">("en");

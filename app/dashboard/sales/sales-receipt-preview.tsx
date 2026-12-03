@@ -1,5 +1,6 @@
 "use client";
 
+import {moneyFormatter} from "@/lib/money";
 import Link from "next/link";
 import { useState } from "react";
 import { Bill, type BillData } from "@/components/bill";
@@ -14,7 +15,7 @@ type Props = {
   returnLines: ReturnSourceLine[];
 };
 
-const money = (value: number) => new Intl.NumberFormat("en-LK", { style: "currency", currency: "LKR" }).format(value);
+const money = (value: number) => moneyFormatter.format(value);
 
 export function SalesReceiptPreview({ id, bill, canRequestReturn, returnLines }: Props) {
   const [language, setLanguage] = useState<"en" | "si" | "ta">("en");

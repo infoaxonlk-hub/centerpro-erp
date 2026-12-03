@@ -1,4 +1,6 @@
 "use client";
+import {MoneyInput} from "@/components/money-input";
+import {moneyFormatter} from "@/lib/money";
 import {PurchaseLotFields} from "./purchase-lot-fields";
 import {purchaseRowsTotal,purchaseProductLotError,type PurchaseLotSelection} from "@/lib/purchase-lots";
 import {purchasePriceDefault,type LatestPurchasePrice} from "@/lib/product-price-defaults";
@@ -106,11 +108,7 @@ type Line = {
   lot_selection?: PurchaseLotSelection;
 };
 const money = (n: number) =>
-  new Intl.NumberFormat("en-LK", {
-    style: "currency",
-    currency: "LKR",
-    maximumFractionDigits: 2,
-  }).format(n);
+  moneyFormatter.format(n);
 const makeKey = () => Math.random().toString(36).slice(2);
 export function PurchaseForm({
   centers,
@@ -1096,7 +1094,7 @@ export function PurchaseForm({
                     <div className="pos-line-values">
                       <label>
                         <kbd>F8</kbd> Purchase price
-                        <input
+                        <MoneyInput
                           data-price={index}
                           type="number"
                           min="0"
@@ -1284,7 +1282,7 @@ export function PurchaseForm({
                         </label>
                         <label>
                           Amount (LKR)
-                          <input
+                          <MoneyInput
                             type="number"
                             min="0.01"
                             step="0.01"
