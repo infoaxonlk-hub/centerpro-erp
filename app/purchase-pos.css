@@ -41,16 +41,6 @@
 @media(max-width:850px){.purchase-complete-layout{grid-template-columns:minmax(0,1fr);align-content:start;justify-items:center;gap:14px;padding:16px;overflow-y:auto}.purchase-complete-layout .pos-complete{max-width:650px}.purchase-complete-layout>.standard-bill{max-height:none;overflow:visible;margin:0 auto}}
 @media(max-width:520px){.purchase-complete-layout{padding:12px}.purchase-complete-layout .pos-complete{padding:24px 16px}.purchase-complete-layout .pos-complete h1{font-size:27px}.purchase-complete-layout>.standard-bill{padding:18px}}
 
-/* On phones, keep a cart shortcut visible while browsing purchase items. */
-.pos-mobile-cart-jump{display:none}
-@media(max-width:850px){
-  .pos-mobile-cart-jump{position:sticky;top:8px;z-index:30;width:100%;min-height:48px;margin:10px 0 2px;padding:9px 13px;display:flex;align-items:center;gap:9px;border:1px solid #d8ccfc;border-radius:12px;background:#fff;color:var(--brand-dark);box-shadow:0 6px 18px #17152d18;text-align:left;font-weight:800}
-  .pos-mobile-cart-jump svg{width:20px;height:20px;flex:0 0 auto}
-  .pos-mobile-cart-jump span{flex:1;min-width:0}
-  .pos-mobile-cart-jump strong{white-space:nowrap}
-  .pos-cart{scroll-margin-top:12px}
-}
-
 /* Show the selected center's available float in both purchase and payment steps. */
 .pos-available-cash{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:10px 18px 0;padding:11px 15px;border:1px solid #ddd6fe;border-radius:12px;background:linear-gradient(110deg,#fff 0%,#f6f2ff 100%);box-shadow:0 2px 8px #17152d0a}
 .pos-available-cash-label{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
@@ -241,3 +231,11 @@
 .detail-purchase-scroll .detail-product-group,.detail-purchase-scroll .detail-weight-sections,.detail-purchase-scroll .detail-weight-rows{min-width:0;grid-template-columns:minmax(0,1fr)}
 .detail-purchase-scroll .detail-purchase-heading>div,.detail-purchase-scroll .detail-product-group>header>div,.detail-purchase-scroll .detail-purchase-footer>div{min-width:0;overflow-wrap:anywhere}
 @media(max-width:600px){.detail-purchase-scroll .detail-purchase-heading,.detail-purchase-scroll .detail-product-group>header{flex-wrap:wrap}.detail-purchase-scroll .detail-purchase-footer strong{overflow-wrap:anywhere}}
+
+/* Cart shortcuts share the same compact top-bar behavior in both POS screens. */
+.purchase-pos-full .pos-cart{scroll-margin-top:12px}
+.purchase-pos-full .purchase-order-tools{max-width:100%}
+@media(max-width:340px){
+  .purchase-pos-full .purchase-order-topbar{grid-template-columns:minmax(0,1fr);gap:4px}
+  .purchase-pos-full .purchase-order-tools{justify-self:end;flex-wrap:wrap;justify-content:flex-end}
+}
