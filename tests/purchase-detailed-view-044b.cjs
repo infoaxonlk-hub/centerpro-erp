@@ -9,12 +9,15 @@ const parsed = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, t
 assert.equal(parsed.parseDiagnostics.length, 0, 'Purchase form syntax must be valid');
 for (const expected of [
   'aria-label="Purchase view"',
-  '<option value="detailed">Detailed</option>',
+  '<option value="detailed">Paddy Purchasing</option>',
   'changeEntryMode(e.target.value as "pos" | "detailed")',
-  'localStorage.setItem("centerpro-purchase-view", mode)',
-  'savedPurchasePreference !== "detailed"',
+  'Select Paddy Purchasing from Purchase view',
+  'if (draft.lines.length || draft.checkout) setEntryMode',
+  'entryMode==="pos"&&sacksRequired',
   '<DetailedPurchaseEntry',
   'Hold & new purchase',
   'quantityWithUnits',
 ]) assert(source.includes(expected), `Missing view restoration behavior: ${expected}`);
-console.log('PASS: Detailed Purchase Order view selector and draft preference safety');
+assert(!source.includes('sacksRequired?"detailed"'), 'Sack-tracked products must not force a mode change');
+assert(!source.includes('centerpro-purchase-view'), 'Only the order selector controls new order mode');
+console.log('PASS: Manual Paddy Purchasing selector and draft safety');
