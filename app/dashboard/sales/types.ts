@@ -1,3 +1,4 @@
+import {moneyFormatter} from "@/lib/money";
 export type Center={id:string;code:string;name:string;allow_multiple_locations:boolean;locations:{id:string;name:string;is_default:boolean;is_active:boolean}[]};
 export type Product={product_type?:"stock"|"service";can_be_sold?:boolean;can_be_purchased?:boolean;can_be_manufactured?:boolean;id:string;code:string;name:string;category?:string|null;unit_of_measure:string;tracks_sacks?:boolean;default_sales_price?:number|string|null;product_qualities:{id:string;name:string;is_active:boolean}[]};
 export type Customer={id:string;center_id:string;name:string;phone:string|null;address:string|null};
@@ -8,6 +9,6 @@ export type Line={key:string;product_id:string;quality_id:string;location_id:str
 export type Payment={key:string;method:string;amount:string;bank_account_id:string;reference:string;cheque_number:string;cheque_date:string};
 export type Sale={order_source?:string;id:string;center_id:string;customer_id:string|null;customer_name:string;sale_number:string;status:string;total_amount:number|string;paid_amount:number|string;credit_balance:number|string;payment_status:string;confirmed_at:string;sales_order_lines:{product_name:string;quality_name:string;unit:string;quantity:number|string;unit_price:number|string;line_total:number|string}[];sales_payments:{method:string;amount:number|string}[]};
 export const methods={cash:"Cash",bank_transfer:"Bank Transfer",card:"Card",cheque:"Cheque",credit:"Credit"};
-export const money=(n:number)=>new Intl.NumberFormat("en-LK",{style:"currency",currency:"LKR"}).format(n);
+export const money=(n:number)=>moneyFormatter.format(n);
 export const cents=(n:number)=>Math.round((n+Number.EPSILON)*100);
 export const colomboDate=(date:string)=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Colombo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(date));

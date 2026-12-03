@@ -1,4 +1,6 @@
 "use client";
+
+import {moneyFormatter} from "@/lib/money";
 import Link from "next/link";
 import {productionMaterialPreview} from "@/lib/production-cost-preview";
 import { useMemo, useState } from "react";
@@ -17,7 +19,7 @@ export type Recipe={finished_product_id?:string|null;id:string;recipe_code:strin
 export type Supplier={id:string;name:string;phone:string|null};
 const newLine=(kind:string):Line=>({cost_share_percent:"0",sack_count:"0",key:crypto.randomUUID(),input_kind:kind,output_kind:kind==="packed"?"packed":"main",product_id:"",quality_id:"",lot_id:"",quantity:"",package_size_kg:"",packaging_product_id:"",packaging_quality_id:""});
 const today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Colombo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-const money=(n:number)=>`LKR ${n.toLocaleString("en-LK",{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+const money=moneyFormatter.format;
 export type ManufacturingDraft={id:string;order_number:string;operation_expense_id?:string|null;external_expense_id?:string|null;process_type:Process;method:"own"|"external";center_id:string;location_id:string;order_date:string;rice_variety:string;recipe_id:string|null;supplier_id:string|null;operation_cost_basis:string;operation_cost_rate:number|string;operation_hours:number|string;external_mill_fee_per_kg:number|string;notes:string;manufacturing_order_inputs:(Omit<Partial<Line>,"quantity"|"sack_count"|"package_size_kg">&{id:string;quantity:number|string;sack_count:number|string})[];manufacturing_order_outputs:(Omit<Partial<Line>,"quantity"|"sack_count"|"package_size_kg">&{id:string;quantity:number|string;sack_count:number|string;package_size_kg:number|string|null})[]};
 export function ManufacturingOrderForm({initialOrder,initialProcess,centers,products,lots,recipes,suppliers,expenses=[]}:{initialOrder?:ManufacturingDraft;initialProcess:Process;centers:Center[];products:Product[];lots:Lot[];recipes:Recipe[];suppliers:Supplier[];expenses?:ProductionExpense[]}){
  const [operationExpense,setOperationExpense]=useState(initialOrder?.operation_expense_id??""),[externalExpense,setExternalExpense]=useState(initialOrder?.external_expense_id??"");

@@ -1,3 +1,4 @@
+import {moneyFormatter} from "@/lib/money";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/access";
@@ -9,7 +10,7 @@ const statuses = ["confirmed", "cancelled"] as const;
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 const value = (v: string | string[] | undefined) => Array.isArray(v) ? v[0] ?? "" : v ?? "";
 const one = <T,>(v: T | T[] | null) => Array.isArray(v) ? v[0] : v;
-const money = new Intl.NumberFormat("en-LK", { style: "currency", currency: "LKR" });
+const money = moneyFormatter;
 
 export default async function PurchasesPage({ searchParams }: { searchParams: SearchParams }) {
   const [{ supabase: s }, params] = await Promise.all([requirePermission("purchases"), searchParams]);

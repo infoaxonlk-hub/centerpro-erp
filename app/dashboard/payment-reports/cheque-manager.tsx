@@ -1,10 +1,11 @@
 "use client";
+import {moneyFormatter} from "@/lib/money";
 import {useMemo,useState,useTransition} from "react";
 import {useRouter} from "next/navigation";
 import {CalendarClock,CheckCircle2,CircleDollarSign,RotateCcw,Search,TriangleAlert} from "lucide-react";
 import {createClient} from "@/lib/supabase/client";
 export type ChequeRow={id:string;enteredAt:string;chequeDate:string;chequeNumber:string;po:string;center:string;supplier:string;bank:string;account:string;branch:string;amount:number;status:string;notes:string};
-const money=new Intl.NumberFormat("en-LK",{style:"currency",currency:"LKR"}),uniq=(v:string[])=>[...new Set(v)].sort(),statuses=["pending","deposited","cleared","bounced","cancelled"];
+const money=moneyFormatter,uniq=(v:string[])=>[...new Set(v)].sort(),statuses=["pending","deposited","cleared","bounced","cancelled"];
 const localDay=(d=new Date())=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Colombo",year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
 const daysBetween=(date:string)=>Math.ceil((new Date(`${date}T00:00:00+05:30`).getTime()-new Date(`${localDay()}T00:00:00+05:30`).getTime())/86400000);
 export function ChequeManager({initialRows,reminderDays,isAdmin}:{initialRows:ChequeRow[];reminderDays:number;isAdmin:boolean}){

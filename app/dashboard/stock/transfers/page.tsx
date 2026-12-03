@@ -1,3 +1,4 @@
+import {moneyFormatter} from "@/lib/money";
 import {readStockSacks} from "@/lib/stock-sacks";
 import Link from "next/link";
 import "@/app/report-date-ranges.css";
@@ -9,7 +10,7 @@ import "../stock-chart.css";
 
 type Rel<T>=T|T[]|null;
 const one=<T,>(value:Rel<T>)=>Array.isArray(value)?value[0]??null:value;
-const money=new Intl.NumberFormat("en-LK",{style:"currency",currency:"LKR"});
+const money=moneyFormatter;
 
 export default async function StockTransfersPage({searchParams}:{searchParams:Promise<{from?:string;to?:string}>}){
  const {supabase:s,profile}=await requirePermission("stock");

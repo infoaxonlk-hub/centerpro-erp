@@ -1,4 +1,6 @@
 "use client";
+import {MoneyInput} from "@/components/money-input";
+import {moneyFormatter} from "@/lib/money";
 import {PurchaseLotFields} from "./purchase-lot-fields";
 import type {PurchaseLotSelection} from "@/lib/purchase-lots";
 
@@ -12,7 +14,7 @@ type Quality = { id: string; name: string; default_price: number | string; is_ac
 type Product = {can_be_sold?:boolean;can_be_purchased?:boolean;can_be_manufactured?:boolean; id: string; code: string; name: string; category: string | null; unit_of_measure: string; tracks_sacks?:boolean; tracks_purchase_lots?:boolean; product_qualities: Quality[] };
 type Line = { key: string; product_id: string; quality_id: string; location_id: string; quantity: number; sack_count: number; actual_price: number;lot_selection?:PurchaseLotSelection };
 
-const money = (n: number) => new Intl.NumberFormat("en-LK", { style: "currency", currency: "LKR", maximumFractionDigits: 2 }).format(n);
+const money = (n: number) => moneyFormatter.format(n);
 
 export function DetailedPurchaseEntry({
   organizationId,center, suppliers, supplierId, onSupplierChange, onAddSupplier, products, visibleLines, total,
@@ -103,10 +105,9 @@ export function DetailedPurchaseEntry({
             <div className="detail-product-list">
               {filtered.map(product => {
                 const qualities = product.product_qualities.filter(q => q.is_active);
-                const quality = qualities.length === 1 ? qualities[0] : null;
                 return <button key={product.id} type="button" className="detail-product-choice" disabled={visibleLines.some(l=>l.product_id===product.id)} title={visibleLines.some(l=>l.product_id===product.id)?"Already selected. Edit its single total weighing.":undefined} onClick={() => onSelectProduct(product)}>
-                  <span><strong>{product.name}</strong><small>{product.code} · {product.category || "Uncategorized"} · {product.unit_of_measure}</small></span>
-                  <b>{quality ? "＋ Select" : `${qualities.length} qualities`}</b>
+                  <span><strong>{product.name}</strong><small>{product.code} · {product.category || "Uncategorized"} · {product.unit_of_measure}{qualities.length>1?` · ${qualities.length} qualities`:""}</small></span>
+                  <Plus className="detail-product-add-icon" size={20} aria-hidden="true"/>
                 </button>;
               })}
               {!filtered.length && <p className="detail-empty-products">No active products match this search.</p>}
@@ -133,7 +134,7 @@ export function DetailedPurchaseEntry({
                 <div><small>Total sacks</small><strong>{productSacks.toLocaleString("en-LK")}</strong></div>
                 <div><small>Product total</small><strong>{money(productTotal)}</strong></div>
               </div>
-              <label className="detail-price-field">Purchase price per kg (LKR)<input type="number" min="0" step="0.01" value={price} onChange={e => lines.forEach(line => onUpdateLine(line.key, { actual_price: Number(e.target.value) }))}/></label>
+              <label className="detail-price-field">Purchase price per kg (LKR)<MoneyInput type="number" min="0" step="0.01" value={price} onValueChange={value => lines.forEach(line => onUpdateLine(line.key, { actual_price: Number(value) }))}/></label>
               {center?.allow_multiple_locations && <label className="detail-location-field">Stock location<select value={lines[0]?.location_id ?? ""} onChange={e => lines.forEach(line => onUpdateLine(line.key, { location_id: e.target.value }))}><option value="">Select location</option>{center.locations.filter(l => l.is_active).map(location => <option key={location.id} value={location.id}>{location.code} · {location.name}</option>)}</select></label>}
               {product.tracks_purchase_lots&&<PurchaseLotFields organizationId={organizationId} productId={product.id} qualityId={quality.id} value={lines[0]?.lot_selection} onChange={lot_selection=>onUpdateLine(lines[0].key,{lot_selection})}/>}
               <div className="detail-weight-rows">

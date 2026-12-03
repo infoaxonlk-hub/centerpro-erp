@@ -1,8 +1,9 @@
 "use client";
+import {moneyFormatter} from "@/lib/money";
 import {useMemo,useState} from "react";
 import {Banknote,Building2,CreditCard,Landmark,ReceiptText,RotateCcw,Search,WalletCards,X} from "lucide-react";
 export type ReportRow={id:string;date:string;poNumber:string;center:string;supplier:string;method:string;amount:number;reference:string;status:string;bank:string;account:string;branch:string;branchCode:string;chequeNumber:string;chequeDate:string};
-const money=new Intl.NumberFormat("en-LK",{style:"currency",currency:"LKR",maximumFractionDigits:2});
+const money=moneyFormatter;
 const unique=(v:string[])=>[...new Set(v)].sort();
 const label=(v:string)=>v.replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase());
 const sum=(rows:ReportRow[],method?:string)=>rows.filter(x=>!method||x.method===method).reduce((s,x)=>s+x.amount,0);

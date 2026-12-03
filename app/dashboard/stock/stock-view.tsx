@@ -1,4 +1,5 @@
 "use client";
+import {moneyFormatter} from "@/lib/money";
 import {useMemo,useState} from "react";
 import type {StockLotBalance} from "@/lib/stock-lot-balances";
 import Link from "next/link";
@@ -11,7 +12,7 @@ import "./stock-cards.css";
 
 export type {StockBalance} from "@/lib/stock-summary";
 export type StockMovementForFSN={centerId:string;locationId:string;productId:string;qualityId:string;kind:"sale"|"return";quantity:number;date:string;referenceId:string};
-const money=new Intl.NumberFormat("en-LK",{style:"currency",currency:"LKR",maximumFractionDigits:2});
+const money=moneyFormatter;
 const unique=(values:string[])=>[...new Set(values)].sort((a,b)=>a.localeCompare(b));
 
 export function StockView({lotBalances=[],initialStock,fsnMovements,isAdmin,asOf,initialProduct}: {lotBalances?:StockLotBalance[];initialStock:StockBalance[];fsnMovements:StockMovementForFSN[];isAdmin:boolean;canAdjust:boolean;asOf:string;initialProduct?:string}){

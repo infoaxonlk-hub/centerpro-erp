@@ -1,4 +1,5 @@
 "use client";
+import {MoneyInput} from "@/components/money-input";
 import {salesPriceDefault} from "@/lib/product-price-defaults";
 import {readStockSacks} from "@/lib/stock-sacks";
 
@@ -40,15 +41,14 @@ export function SalesPOS({organizationId,centers,customers:initialCustomers,prod
   const params=new URL(window.location.href).searchParams;
   const id=params.get("draft");
   setDraftKey(id&&/^[a-f0-9-]{36}$/i.test(id)?`${baseDraftKey}:${id}`:baseDraftKey);
+  try{const saved=localStorage.getItem(`centerpro-sales-view:${baseDraftKey}`);if(saved==="pos"||saved==="detailed")setEntryMode(saved);}catch{/* Private browsing may block storage. */}
   setDraftBooted(true);
  },[baseDraftKey]);
- useEffect(()=>{
-  try{setEntryMode(localStorage.getItem("centerpro-sales-view")==="detailed"?"detailed":"pos");}catch{setEntryMode("pos");}
- },[]);
  useEffect(()=>{if(!showDraftMenu)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape")setShowDraftMenu(false);};window.addEventListener("keydown",close);return()=>window.removeEventListener("keydown",close);},[showDraftMenu]);
  function changeEntryMode(mode:"pos"|"detailed"){
   setEntryMode(mode);
-  try{localStorage.setItem("centerpro-sales-view",mode);}catch{/* View still works in private browsing. */}
+  try{localStorage.setItem(`centerpro-sales-view:${baseDraftKey}`,mode);}catch{/* Keep current view even without storage. */}
+  setError("");
  }
  function draftSnapshot():SaleDraft{return {centerId,lines,payments,customerId,notes,checkout,laborSessionId,laborLoadCount,entryMode,requestId:requestId.current};}
  async function switchSalesDraft(targetKey?:string){
@@ -93,6 +93,7 @@ export function SalesPOS({organizationId,centers,customers:initialCustomers,prod
     setCenterId(draft.centerId);setLines(draft.lines);setPayments(draft.payments);
     setCustomerId(draft.customerId);setNotes(draft.notes);setCheckout(draft.checkout);
     setLaborSessionId(draft.laborSessionId??"");setLaborLoadCount(draft.laborLoadCount??"0");
+    if((draft.lines.length||draft.checkout)&&(draft.entryMode==="detailed"||draft.entryMode==="pos"))setEntryMode(draft.entryMode);
     requestId.current=draft.requestId??null;
    }
    // Pending sales are separate from unfinished drafts. Never bind a queued sale
@@ -207,11 +208,12 @@ export function SalesPOS({organizationId,centers,customers:initialCustomers,prod
    <div className="purchase-order-current" title="Temporary draft reference. Official sale number assigned after confirmation."><span>Order</span><strong>{draftReference}</strong><small>Draft</small></div>
    <div className="purchase-order-tools">
     <label className="purchase-order-mode"><span className="purchase-order-mode-label">Sales view</span>
-     <select aria-label="Sales view" value={entryMode} disabled={busy||switchingDraft||checkout} onChange={e=>changeEntryMode(e.target.value as "pos"|"detailed")}>
-      <option value="pos">POS</option><option value="detailed">Detailed</option>
+     <select aria-label="Sales view" value={entryMode} disabled={busy||switchingDraft||checkout||!draftReady} onChange={e=>changeEntryMode(e.target.value as "pos"|"detailed")}>
+      <option value="pos">POS</option><option value="detailed">Paddy Purchasing</option>
      </select>
     </label>
-    <button type="button" className="purchase-order-icon" title="Open saved sales drafts" aria-label={`Open sales drafts (${heldDrafts.length} held)`} aria-expanded={showDraftMenu} aria-controls="sales-drafts-popover" disabled={!draftReady||switchingDraft||busy} onClick={()=>setShowDraftMenu(v=>!v)}><Layers3 size={19} aria-hidden="true"/>{heldDrafts.length>0&&<span className="purchase-order-count">{heldDrafts.length}</span>}</button>
+    {entryMode==="pos"&&!checkout&&<button type="button" className="purchase-order-icon sales-cart-shortcut" title="View current sale cart" aria-label={`View cart (${lines.length} items)`} aria-controls="sales-pos-cart" disabled={!lines.length||busy||switchingDraft} onClick={()=>{const cart=document.getElementById("sales-pos-cart");cart?.scrollIntoView({block:"start",inline:"nearest"});cart?.focus({preventScroll:true});}}><ShoppingCart size={20} aria-hidden="true"/>{lines.length>0&&<span className="purchase-order-count">{lines.length}</span>}</button>}
+     <button type="button" className="purchase-order-icon" title="Open saved sales drafts" aria-label={`Open sales drafts (${heldDrafts.length} held)`} aria-expanded={showDraftMenu} aria-controls="sales-drafts-popover" disabled={!draftReady||switchingDraft||busy} onClick={()=>setShowDraftMenu(v=>!v)}><Layers3 size={19} aria-hidden="true"/>{heldDrafts.length>0&&<span className="purchase-order-count">{heldDrafts.length}</span>}</button>
     <button type="button" className="purchase-order-icon purchase-order-new" title="Hold current sale and start a new one" aria-label="Hold & new sale" disabled={!draftReady||switchingDraft||busy} onClick={()=>void switchSalesDraft()}><Plus size={21} aria-hidden="true"/></button>
    </div>
    {showDraftMenu&&<div id="sales-drafts-popover" className="purchase-drafts-popover" role="group" aria-label="Saved sales drafts">
@@ -249,13 +251,13 @@ export function SalesPOS({organizationId,centers,customers:initialCustomers,prod
      return <button key={q.id} className="pos-product" disabled={!stockReady||remaining<0.001} onClick={()=>addProduct(p,q.id)} aria-label={"Add "+p.name+" "+q.name}><span>{p.code}</span><strong>{p.name}</strong><small>{q.name} · {p.unit_of_measure}</small><b>{defaultPrice?"Last price · "+money(defaultPrice):"Enter selling price"}</b><span className={"sales-stock "+(remaining<0.001?"empty":"")}>{stockReady?qty(remaining)+" "+p.unit_of_measure+" available":"Loading stock…"}</span><em>{remaining<0.001?"Out of stock":<><Plus size={15}/> Add to sale</>}</em></button>;
     }))}{!filtered.some(p=>p.product_qualities.some(q=>q.is_active))&&<p className="product-empty">No products match this search.</p>}</div>
    </section>
-   <aside className="pos-cart" aria-label="Sale cart">
+   <aside id="sales-pos-cart" tabIndex={-1} className="pos-cart" aria-label="Sale cart">
     <div className="pos-cart-head"><div><ShoppingCart/><strong>Current sale</strong></div><span>{lines.length} item{lines.length===1?"":"s"}</span></div>
     <div className="pos-cart-lines">{!lines.length?<div className="pos-empty-cart"><ShoppingCart/><strong>Your cart is empty</strong><span>Select a product to begin</span></div>:lines.map((l,index)=>{
      const p=products.find(p=>p.id===l.product_id),invalid=invalidLine(l);return <article className={"pos-cart-line "+(invalid?"sales-invalid":"")} key={l.key}>
       <div className="pos-line-title"><span>{index+1}</span><div><strong>{p?.name}</strong><small>{p?.product_qualities.find(q=>q.id===l.quality_id)?.name}</small></div><button aria-label={"Remove "+p?.name} onClick={()=>setLines(old=>old.filter(x=>x.key!==l.key))}><Trash2/></button></div>
       <label>Stock location<select aria-label={"Location for "+p?.name} value={l.location_id} onChange={e=>changeLine(l.key,{location_id:e.target.value})}>{locations.map(loc=><option key={loc.id} value={loc.id}>{loc.name} · {qty(available(l.quality_id,loc.id))} {p?.unit_of_measure}</option>)}</select></label>
-      <div className="pos-line-values"><label>Quantity ({p?.unit_of_measure})<div className="pos-qty"><button aria-label={"Decrease "+p?.name+" quantity"} onClick={()=>stepQty(l,-1)}><Minus/></button><input aria-label={"Quantity for "+p?.name} type="number" min="0.001" step="0.001" value={l.quantity} onChange={e=>changeLine(l.key,{quantity:e.target.value})}/><button aria-label={"Increase "+p?.name+" quantity"} onClick={()=>stepQty(l,1)}><Plus/></button></div></label><label className="sales-unit-price">Selling price (LKR)<input aria-label={"Selling price for "+p?.name} type="number" min="0.01" max="999999999999.99" step="0.01" value={l.unit_price||""} placeholder="Enter price" onChange={e=>changeLine(l.key,{unit_price:Number(e.target.value)})}/></label></div>
+      <div className="pos-line-values"><label>Quantity ({p?.unit_of_measure})<div className="pos-qty"><button aria-label={"Decrease "+p?.name+" quantity"} onClick={()=>stepQty(l,-1)}><Minus/></button><input aria-label={"Quantity for "+p?.name} type="number" min="0.001" step="0.001" value={l.quantity} onChange={e=>changeLine(l.key,{quantity:e.target.value})}/><button aria-label={"Increase "+p?.name+" quantity"} onClick={()=>stepQty(l,1)}><Plus/></button></div></label><label className="sales-unit-price">Selling price (LKR)<MoneyInput aria-label={"Selling price for "+p?.name} type="number" min="0.01" max="999999999999.99" step="0.01" value={l.unit_price||""} placeholder="Enter price" onValueChange={value =>changeLine(l.key,{unit_price:Number(value)})}/></label></div>
       {p?.tracks_sacks&&<label>Sacks sold (available: {stock.find(s=>s.quality_id===l.quality_id&&s.location_id===l.location_id)?.sacks??"not counted"}; 0 for loose stock)<input aria-label={"Sacks for "+p.name} type="number" min="0" step="1" required value={l.sack_count??""} onChange={e=>changeLine(l.key,{sack_count:e.target.value===""?undefined:Number(e.target.value)})}/></label>}
       <div className="pos-line-total"><span>Available {qty(available(l.quality_id,l.location_id))} {p?.unit_of_measure}</span><strong>{money(cents(Number(l.quantity)*l.unit_price)/100)}</strong></div>
       {invalid&&<p className="sales-line-error">Check the price, available quantity and whole sack count (zero for loose stock).</p>}
@@ -273,7 +275,7 @@ export function SalesPOS({organizationId,centers,customers:initialCustomers,prod
     <div className="split-payments"><div className="split-payment-heading"><strong>Payment allocations</strong><button type="button" className="ghost" disabled={rows.length>=20||difference<=0} onClick={()=>setPayments([...rows,newPayment(Math.max(0,difference)/100,crypto.randomUUID())])}><Plus size={17}/>Add line</button></div>
     {rows.map((p,index)=>{const account=banks.find(b=>b.id===p.bank_account_id);return <section className="split-payment-line" key={p.key}><div className="split-payment-title"><b>Payment {index+1}</b>{rows.length>1&&<button type="button" aria-label={"Remove payment "+(index+1)} onClick={()=>setPayments(rows.filter(row=>row.key!==p.key))}><Trash2 size={16}/></button>}</div><div className="split-payment-grid">
      <label>Method<select aria-label={"Payment "+(index+1)+" method"} value={p.method} onChange={e=>changePayment(p.key,{method:e.target.value,bank_account_id:"",cheque_number:"",cheque_date:""})}>{Object.entries(methods).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
-     <label>Amount (LKR)<input aria-label={"Payment "+(index+1)+" amount"} type="number" required min="0.01" step="0.01" value={p.amount} onChange={e=>changePayment(p.key,{amount:e.target.value})}/></label>
+     <label>Amount (LKR)<MoneyInput aria-label={"Payment "+(index+1)+" amount"} type="number" required min="0.01" step="0.01" value={p.amount} onValueChange={value =>changePayment(p.key,{amount:value})}/></label>
      {["bank_transfer","card","cheque"].includes(p.method)&&<><label className="wide">Bank account<select aria-label={"Payment "+(index+1)+" bank account"} required value={p.bank_account_id} onChange={e=>changePayment(p.key,{bank_account_id:e.target.value})}><option value="">Select active account</option>{banks.map(b=><option key={b.id} value={b.id}>{b.payment_banks?.name} · {b.account_number}</option>)}</select></label>{account&&<div className="bank-account-details wide"><span><small>Bank</small><b>{account.payment_banks?.name}</b></span><span><small>Branch</small><b>{account.branch_name}</b></span><span><small>Branch code</small><b>{account.branch_code}</b></span></div>}{!banks.length&&<p className="wide alert error">Ask admin to add an active bank account.</p>}</>}
      {p.method==="cheque"&&<><label>Cheque number<input aria-label={"Payment "+(index+1)+" cheque number"} required value={p.cheque_number} onChange={e=>changePayment(p.key,{cheque_number:e.target.value})}/></label><label>Cheque date<input aria-label={"Payment "+(index+1)+" cheque date"} required type="date" value={p.cheque_date} onChange={e=>changePayment(p.key,{cheque_date:e.target.value})}/></label></>}
      {p.method!=="credit"&&<label className="wide">Reference<input placeholder="Optional reference" value={p.reference} onChange={e=>changePayment(p.key,{reference:e.target.value})}/></label>}

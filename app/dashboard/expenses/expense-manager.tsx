@@ -1,11 +1,12 @@
 "use client";
+import {moneyFormatter} from "@/lib/money";
 import {useMemo,useState} from "react";
 import {createClient} from "@/lib/supabase/client";
 import {Banknote,ClipboardList,Landmark,Plus,RotateCcw,Wallet,X} from "lucide-react";
 import {notify} from "@/components/feedback";
 
 type Center={id:string;code:string;name:string}; type Category={id:string;code:string;name:string;description?:string;is_active:boolean}; type Account={id:string;account_number:string;account_name?:string;branch_name:string;branch_code:string;payment_banks?:any};
-const money=new Intl.NumberFormat("en-LK",{style:"currency",currency:"LKR",maximumFractionDigits:2});
+const money=moneyFormatter;
 const labels:Record<string,string>={cash:"Cash",credit:"Credit",bank_transfer:"Bank Transfer",card:"Card",cheque:"Cheque"};
 const today=()=>new Date().toISOString().slice(0,10);
 const bankName=(bank:Account["payment_banks"])=>(Array.isArray(bank)?bank[0]:bank)?.name??"Bank";

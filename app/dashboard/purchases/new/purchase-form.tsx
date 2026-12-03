@@ -1,4 +1,6 @@
 "use client";
+import {MoneyInput} from "@/components/money-input";
+import {moneyFormatter} from "@/lib/money";
 import {PurchaseLotFields} from "./purchase-lot-fields";
 import {purchaseRowsTotal,purchaseProductLotError,type PurchaseLotSelection} from "@/lib/purchase-lots";
 import {purchasePriceDefault,type LatestPurchasePrice} from "@/lib/product-price-defaults";
@@ -106,11 +108,7 @@ type Line = {
   lot_selection?: PurchaseLotSelection;
 };
 const money = (n: number) =>
-  new Intl.NumberFormat("en-LK", {
-    style: "currency",
-    currency: "LKR",
-    maximumFractionDigits: 2,
-  }).format(n);
+  moneyFormatter.format(n);
 const makeKey = () => Math.random().toString(36).slice(2);
 export function PurchaseForm({
   centers,
@@ -138,7 +136,7 @@ export function PurchaseForm({
 }) {
   const latestConfirmedPrices=usePurchasePriceDefaults(organizationId,scopeId,latestPrices);
   const [centerId, setCenterId] = useState(centers[0]?.id ?? "");
-  const [preferredEntryMode, setEntryMode] = useState<"pos" | "detailed">("pos");
+  const [entryMode, setEntryMode] = useState<"pos" | "detailed">("pos");
   const [suppliers, setSuppliers] = useState(initialSuppliers);
   const [supplierId, setSupplierId] = useState("");
   const [showSupplierDialog, setShowSupplierDialog] = useState(false);
@@ -160,7 +158,6 @@ export function PurchaseForm({
   const [category, setCategory] = useState("all");
   const [lines, setLines] = useState<Line[]>([]);
   const sacksRequired=lines.some(line=>products.find(product=>product.id===line.product_id)?.tracks_sacks);
-  const entryMode=sacksRequired?"detailed":preferredEntryMode;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [checkout, setCheckout] = useState(false);
@@ -219,28 +216,17 @@ export function PurchaseForm({
     const params = new URL(window.location.href).searchParams;
     const id = params.get("draft");
     setDraftKey(id && /^[a-f0-9-]{36}$/i.test(id) ? `${baseDraftKey}:${id}` : baseDraftKey);
+    try {
+      const saved = localStorage.getItem(`centerpro-purchase-view:${baseDraftKey}`);
+      if (saved === "pos" || saved === "detailed") setEntryMode(saved);
+    } catch { /* Private browsing may block storage. */ }
     setDraftBooted(true);
   }, [baseDraftKey]);
-  useEffect(() => {
-    const readMode = () => {
-      try {
-        const value = localStorage.getItem("centerpro-purchase-view");
-        setEntryMode(value === "detailed" ? "detailed" : "pos");
-      } catch { setEntryMode("pos"); }
-    };
-    readMode();
-    window.addEventListener("centerpro-purchase-view-change", readMode);
-    return () => window.removeEventListener("centerpro-purchase-view-change", readMode);
-  }, []);
   function changeEntryMode(mode: "pos" | "detailed") {
-    if(mode==="pos"&&sacksRequired){notify("Sack-tracked products require detailed purchase entry.","error");return;}
+    if(mode==="pos"&&sacksRequired){notify("Remove sack-tracked items before switching to POS.","error");return;}
     setEntryMode(mode);
-    try {
-      localStorage.setItem("centerpro-purchase-view", mode);
-      window.dispatchEvent(new CustomEvent("centerpro-purchase-view-change", { detail: mode }));
-    } catch {
-      notify("Purchase view preference could not be saved in this browser.", "error");
-    }
+    try { localStorage.setItem(`centerpro-purchase-view:${baseDraftKey}`, mode); } catch { /* Keep current view even without storage. */ }
+    setError("");
   }
   useEffect(() => {
     if (entryMode === "detailed" && !supplierId) {
@@ -302,13 +288,8 @@ export function PurchaseForm({
           setCheckout(draft.checkout);
           setLaborSessionId(draft.laborSessionId ?? "");
           setLaborLoadCount(draft.laborLoadCount ?? "0");
-          // The user's selected Purchase view takes precedence over older draft metadata.
-          // This prevents a POS-mode draft from hiding Detailed Purchase Order.
-          let savedPurchasePreference: string | null = null;
-          try { savedPurchasePreference = localStorage.getItem("centerpro-purchase-view"); } catch {}
-          if (draft.entryMode && savedPurchasePreference !== "pos" && savedPurchasePreference !== "detailed") {
-            setEntryMode(draft.entryMode);
-          }
+          // Resume a populated draft in its saved mode without changing the last selected preference.
+          if ((draft.lines.length || draft.checkout) && (draft.entryMode === "detailed" || draft.entryMode === "pos")) setEntryMode(draft.entryMode);
           requestId.current = draft.requestId ?? null;
         }
         // Legacy queued purchase screen only for the original draft URL.
@@ -407,6 +388,7 @@ export function PurchaseForm({
   }
   function add(product: Product, quality: Quality) {
     if(product.can_be_purchased===false){notify("This product cannot be purchased.","error");return;}
+    if(entryMode==="pos"&&product.tracks_sacks){notify("Select Paddy Purchasing from Purchase view to enter sack-tracked products.","error");return;}
     if(lines.some(l=>l.product_id===product.id)){notify("This product is already selected. Use Add weighing to record more weights in its shared lot.","error");setQualityProduct(null);return;}
     const key=makeKey();
     setLines(old => old.some(l=>l.product_id===product.id)?old:[...old, {
@@ -417,6 +399,7 @@ export function PurchaseForm({
     setQualityProduct(null);
   }
   function selectProduct(product: Product) {
+    if(entryMode==="pos"&&product.tracks_sacks){notify("Select Paddy Purchasing from Purchase view to enter sack-tracked products.","error");return;}
     const qs = product.product_qualities.filter((q) => q.is_active);
     if (qs.length > 1) setQualityProduct(product);
     else if (qs[0]) add(product, qs[0]);
@@ -498,6 +481,7 @@ export function PurchaseForm({
   function openPayment() {
     let message = "";
     if (!lines.length) message = "Add at least one purchase item.";
+    else if(entryMode==="pos"&&sacksRequired) message="Select Paddy Purchasing to enter sack-tracked products.";
     else if(purchaseProductLotError(lines)) message=purchaseProductLotError(lines);
     else if(lines.some(l=>!products.some(p=>p.id===l.product_id&&p.can_be_purchased!==false))) message="A saved product is no longer available for purchasing. Remove it before continuing.";
     else if(lines.some(line=>products.find(product=>product.id===line.product_id)?.tracks_purchase_lots&&((line.lot_selection?.mode==="number"&&!line.lot_selection.number?.trim())||(line.lot_selection?.mode==="existing"&&!line.lot_selection.lot_id))))
@@ -538,7 +522,8 @@ export function PurchaseForm({
   async function confirm() {
     let message = "";
     const needsSupplier = paymentLines.some((line) => line.method !== "cash");
-    if (needsSupplier && !supplierId)
+    if(entryMode==="pos"&&sacksRequired) message="Return to the order and select Paddy Purchasing for sack-tracked products.";
+    else if (needsSupplier && !supplierId)
       message = "Select a supplier when using a payment method other than Cash.";
     else if (!paymentLines.length) message = "Add at least one payment line.";
     else if (
@@ -833,6 +818,10 @@ export function PurchaseForm({
               <button
                 className="primary"
                 onClick={() => {
+                  try {
+                    const saved = localStorage.getItem(`centerpro-purchase-view:${baseDraftKey}`);
+                    if (saved === "pos" || saved === "detailed") setEntryMode(saved);
+                  } catch { /* Keep the current view. */ }
                   setDone(null);
                   setCheckout(false);
                   setLines([]);
@@ -871,7 +860,7 @@ export function PurchaseForm({
         </Link>
         <div className="pos-brand">
           <b>CenterPro</b>
-          <small>{entryMode === "detailed" ? "Detailed purchase order" : "Purchase POS"}</small>
+          <small>{entryMode === "detailed" ? "Paddy Purchasing" : "Purchase POS"}</small>
         </div>
         <label>
           <kbd>F4</kbd> Center
@@ -909,9 +898,9 @@ export function PurchaseForm({
         <div className="purchase-order-tools">
           <label className="purchase-order-mode">
             <span className="purchase-order-mode-label">Purchase view</span>
-            <select aria-label="Purchase view" value={entryMode} disabled={busy || switchingDraft || checkout || sacksRequired} onChange={e => changeEntryMode(e.target.value as "pos" | "detailed")}>
+            <select aria-label="Purchase view" value={entryMode} disabled={busy || switchingDraft || checkout || !draftReady} onChange={e => changeEntryMode(e.target.value as "pos" | "detailed")}>
               <option value="pos">POS</option>
-              <option value="detailed">Detailed</option>
+              <option value="detailed">Paddy Purchasing</option>
             </select>
           </label>
           <button type="button" className="purchase-order-icon" title="Open saved purchase drafts" aria-label={`Open purchase drafts (${heldDrafts.length} held)`} aria-expanded={showDraftMenu} aria-controls="purchase-drafts-popover" onClick={() => setShowDraftMenu(value => !value)} disabled={!draftReady || switchingDraft || busy}>
@@ -1114,15 +1103,15 @@ export function PurchaseForm({
                     <div className="pos-line-values">
                       <label>
                         <kbd>F8</kbd> Purchase price
-                        <input
+                        <MoneyInput
                           data-price={index}
                           type="number"
                           min="0"
                           step=".01"
                           value={line.actual_price}
-                          onChange={(e) =>
+                          onValueChange={value =>
                             update(line.key, {
-                              actual_price: Number(e.target.value),
+                              actual_price: Number(value),
                             })
                           }
                         />
@@ -1302,14 +1291,14 @@ export function PurchaseForm({
                         </label>
                         <label>
                           Amount (LKR)
-                          <input
+                          <MoneyInput
                             type="number"
                             min="0.01"
                             step="0.01"
                             value={line.amount || ""}
-                            onChange={(e) =>
+                            onValueChange={value =>
                               updatePayment(line.key, {
-                                amount: Number(e.target.value),
+                                amount: Number(value),
                               })
                             }
                           />

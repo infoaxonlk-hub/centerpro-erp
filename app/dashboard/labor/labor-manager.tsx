@@ -1,4 +1,5 @@
 "use client";
+import {moneyFormatter} from "@/lib/money";
 import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {useRef,useState} from "react";
@@ -12,7 +13,7 @@ type Session={id:string;center_id:string;session_date:string;operation:"purchase
 type LinkedOrder={id:string;labor_session_id:string;labor_load_count:number;kind:string;purchase_order_lines?:{quantity:number|string;sack_count?:number}[];sales_order_lines?:{quantity:number|string;unit:string}[]};
 type Payment={session_id:string;laborer_id:string;amount:number|string};
 const labels:Record<string,string>={per_kg:"Per kilogram",per_sack:"Per sack",per_load:"Per load",fixed_per_order:"Fixed per order"};
-const lkr=(v:number|string)=>new Intl.NumberFormat("en-LK",{style:"currency",currency:"LKR",maximumFractionDigits:2}).format(Number(v)||0);
+const lkr=(v:number|string)=>moneyFormatter.format(Number(v)||0);
 export function LaborManager({view,sessionId,organizationId,centers,laborers:initialLaborers,sessions:initialSessions,orders,payments,canManage}:{sessionId?:string;view:"laborers"|"sessions";organizationId:string;centers:Center[];laborers:Laborer[];sessions:Session[];orders:LinkedOrder[];payments:Payment[];canManage:boolean}){
  const router=useRouter();const [workerSearch,setWorkerSearch]=useState("");const [paymentFilter,setPaymentFilter]=useState("all");
  const [search,setSearch]=useState("");const [statusFilter,setStatusFilter]=useState("all");
