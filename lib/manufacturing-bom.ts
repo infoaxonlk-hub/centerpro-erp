@@ -1,4 +1,4 @@
-export type BomComponent={id:string;product_id:string;quality_id:string;quantity:number|string;unit:string;input_kind:'raw_material'|'bulk_rice'|'packaging';sequence:number;source_location_id?:string|null;product_name?:string;quality_name?:string};
+export type BomComponent={id:string;product_id:string;quality_id:string;quantity:number|string;unit:string;input_kind:'raw_material'|'bulk_rice'|'packaging';sequence:number;source_location_id?:string|null;source_name?:string;product_name?:string;quality_name?:string};
 export type BomByproduct={id:string;product_id:string;quality_id:string;quantity:number|string;unit:string;destination_center_id:string;destination_location_id:string;cost_share_percent:number|string;sequence:number;product_name?:string;quality_name?:string;destination_name?:string};
 export type BomOperation={id:string;name:string;planned_quantity:number|string;cost_basis:'per_kg'|'per_hour'|'per_batch';cost_rate:number|string;sequence:number};
 export type ManufacturingBomCategory={id:string;organization_id:string;name:string;is_active:boolean;created_at:string;updated_at:string};

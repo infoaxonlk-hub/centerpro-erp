@@ -344,7 +344,7 @@
     },
     {
       "file_name": "074_manufacturing_component_locations.sql",
-      "sha256": "96e9653e18159b20d8060fdc1197fd0f82b13ebfc9c11469fce8a96d5f1c9845",
+      "sha256": "385d94f169415e1e5a808988c088cf10c782a5827acb4f61726db980c84cc403",
       "kind": "migration"
     }
   ]

@@ -21,10 +21,10 @@ begin
   if tg_table_name='manufacturing_bom_byproducts' then$patch$);
  execute definition;
  definition:=replace(pg_get_functiondef('public.save_bom_manufacturing_order(uuid,jsonb)'::regprocedure),chr(13),'');
- if (length(definition)-length(replace(definition,$patch$  actual_qty:=(actual->>'quantity')::numeric;$patch$,'')))/length($patch$  actual_qty:=(actual->>'quantity')::numeric;$patch$)<>1 then raise exception 'Unexpected prior definition: public.save_bom_manufacturing_order(uuid,jsonb)';end if;
- definition:=replace(definition,$patch$  actual_qty:=(actual->>'quantity')::numeric;$patch$,$patch$  perform public.assert_manufacturing_location((doc->>'production_center_id')::uuid,coalesce((item->>'source_location_id')::uuid,(doc->>'source_location_id')::uuid));
+ if (length(definition)-length(replace(definition,$patch$  actual_qty:=(actual->>'quantity')::numeric;if actual_qty is null or actual_qty<0 or actual_qty<>round(actual_qty,3) then raise exception 'Actual component consumption must be nonnegative with three decimals';end if;$patch$,'')))/length($patch$  actual_qty:=(actual->>'quantity')::numeric;if actual_qty is null or actual_qty<0 or actual_qty<>round(actual_qty,3) then raise exception 'Actual component consumption must be nonnegative with three decimals';end if;$patch$)<>1 then raise exception 'Unexpected prior definition: public.save_bom_manufacturing_order(uuid,jsonb)';end if;
+ definition:=replace(definition,$patch$  actual_qty:=(actual->>'quantity')::numeric;if actual_qty is null or actual_qty<0 or actual_qty<>round(actual_qty,3) then raise exception 'Actual component consumption must be nonnegative with three decimals';end if;$patch$,$patch$  perform public.assert_manufacturing_location((doc->>'production_center_id')::uuid,coalesce((item->>'source_location_id')::uuid,(doc->>'source_location_id')::uuid));
   if actual ? 'source_location_id' and nullif(actual->>'source_location_id','')::uuid is distinct from coalesce((item->>'source_location_id')::uuid,(doc->>'source_location_id')::uuid) then raise exception 'Component location is fixed by the BoM snapshot';end if;
-  actual_qty:=(actual->>'quantity')::numeric;$patch$);
+  actual_qty:=(actual->>'quantity')::numeric;if actual_qty is null or actual_qty<0 or actual_qty<>round(actual_qty,3) then raise exception 'Actual component consumption must be nonnegative with three decimals';end if;$patch$);
  if (length(definition)-length(replace(definition,$patch$sack_count,bom_component_key,planned_quantity,source_selection)
    values(org,result$patch$,'')))/length($patch$sack_count,bom_component_key,planned_quantity,source_selection)
    values(org,result$patch$)<>1 then raise exception 'Unexpected prior definition: public.save_bom_manufacturing_order(uuid,jsonb)';end if;
@@ -54,5 +54,9 @@ begin
  if (length(definition)-length(replace(definition,$patch$  -- Allocations are already signed.$patch$,'')))/length($patch$  -- Allocations are already signed.$patch$)<>1 then raise exception 'Unexpected prior definition: public.complete_manufacturing_order(uuid)';end if;
  definition:=replace(definition,$patch$  -- Allocations are already signed.$patch$,$patch$  perform public.assert_manufacturing_location(v_order.center_id,coalesce(item.source_location_id,v_order.location_id));
   -- Allocations are already signed.$patch$);
+ execute definition;
+ definition:=replace(pg_get_functiondef('public.manufacturing_bom_document(uuid)'::regprocedure),chr(13),'');
+ if (length(definition)-length(replace(definition,$patch$'product_name',p.name,'quality_name',q.name) order by c.sequence,c.id)$patch$,'')))/length($patch$'product_name',p.name,'quality_name',q.name) order by c.sequence,c.id)$patch$)<>1 then raise exception 'Unexpected prior BoM document definition';end if;
+ definition:=replace(definition,$patch$'product_name',p.name,'quality_name',q.name) order by c.sequence,c.id)$patch$,$patch$'product_name',p.name,'quality_name',q.name,'source_name',(select l.name from public.locations l where l.id=coalesce(c.source_location_id,r.source_location_id))) order by c.sequence,c.id)$patch$);
  execute definition;
 end $migration$;
