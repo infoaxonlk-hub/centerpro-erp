@@ -126,3 +126,5 @@ assert(responsiveLayout.includes("text-overflow:ellipsis"), "Long user names mus
 
 // Quantity entry regression must run in the existing responsive UI CI job.
 require('./purchase-pos-044.cjs');
+
+require('./pos-cart-responsive.cjs');

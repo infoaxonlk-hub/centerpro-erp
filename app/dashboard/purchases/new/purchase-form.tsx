@@ -904,6 +904,23 @@ export function PurchaseForm({
               <option value="detailed">Paddy Purchasing</option>
             </select>
           </label>
+          {entryMode === "pos" && !checkout && (
+            <button
+              type="button"
+              className="purchase-order-icon purchase-cart-shortcut"
+              title="View current purchase cart"
+              aria-label={`View purchase cart (${lines.length} items)`}
+              aria-controls="purchase-pos-cart"
+              disabled={!lines.length || busy || switchingDraft || !draftReady}
+              onClick={() => {
+                cartRef.current?.scrollIntoView({ block: "start", inline: "nearest" });
+                cartRef.current?.focus({ preventScroll: true });
+              }}
+            >
+              <ShoppingCart size={20} aria-hidden="true" />
+              {lines.length > 0 && <span className="purchase-order-count">{lines.length}</span>}
+            </button>
+          )}
           <button type="button" className="purchase-order-icon" title="Open saved purchase drafts" aria-label={`Open purchase drafts (${heldDrafts.length} held)`} aria-expanded={showDraftMenu} aria-controls="purchase-drafts-popover" onClick={() => setShowDraftMenu(value => !value)} disabled={!draftReady || switchingDraft || busy}>
             <Layers3 size={19} aria-hidden="true" />
             {heldDrafts.length > 0 && <span className="purchase-order-count">{heldDrafts.length}</span>}
@@ -972,18 +989,6 @@ export function PurchaseForm({
                 </button>
               )}
             </div>
-            {lines.length > 0 && (
-              <button
-                type="button"
-                className="pos-mobile-cart-jump"
-                aria-label={`Go to purchase cart, ${qty} items, ${money(total)}`}
-                onClick={() => cartRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
-              >
-                <ShoppingCart aria-hidden="true" />
-                <span>Cart · {qty} {qty === 1 ? "item" : "items"}</span>
-                <strong>{money(total)}</strong>
-              </button>
-            )}
             <div className="pos-categories">
               <button
                 className={category === "all" ? "active" : ""}
@@ -1036,7 +1041,7 @@ export function PurchaseForm({
               )}
             </div>
           </section>
-          <aside className="pos-cart" ref={cartRef}>
+          <aside id="purchase-pos-cart" className="pos-cart" ref={cartRef} tabIndex={-1} aria-label="Purchase cart">
             <div className="pos-cart-head">
               <div>
                 <kbd>F6</kbd>

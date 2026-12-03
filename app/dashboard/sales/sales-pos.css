@@ -12,7 +12,32 @@
 .sales-unit-price{display:grid;text-align:right;gap:5px}.sales-unit-price small{color:var(--muted);font-size:12px}.sales-unit-price b{font-size:15px}
 .sales-pos-full .pos-cart-footer>div>span:last-child{text-align:right}
 .sales-pos-full .pos-payment-button{display:flex;align-items:center;justify-content:center;gap:8px}
-.sales-pos-full .pos-line-values{grid-template-columns:minmax(0,1fr) auto}
+/* Fit the controls to the cart card, not the viewport. A narrow desktop
+   sidebar needs the same stacking behavior as a phone. */
+.sales-pos-full .pos-cart-line .pos-line-values{
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,176px),1fr));
+  gap:8px 12px;align-items:start;min-width:0;
+}
+.sales-pos-full .pos-cart-line .pos-line-values>label{
+  min-width:0;max-width:100%;text-align:left;overflow-wrap:anywhere;
+}
+.sales-pos-full .pos-cart-line .pos-qty{
+  display:grid;grid-template-columns:44px minmax(0,1fr) 44px;
+  min-width:0;width:100%;max-width:100%;box-sizing:border-box;
+}
+.sales-pos-full .pos-cart-line .pos-qty>button{
+  width:100%;min-width:0;height:44px;padding:0;box-sizing:border-box;
+}
+.sales-pos-full .pos-cart-line .pos-qty>input,
+.sales-pos-full .pos-cart-line .sales-unit-price>input{
+  width:100%;min-width:0;max-width:100%;height:44px;box-sizing:border-box;
+}
+.sales-pos-full .pos-cart-line .pos-qty>input{padding:0 4px;text-align:center}
+.sales-pos-full .pos-cart-line .pos-qty>input::-webkit-inner-spin-button,
+.sales-pos-full .pos-cart-line .pos-qty>input::-webkit-outer-spin-button{
+  -webkit-appearance:none;margin:0;
+}
+.sales-pos-full .pos-cart-line .pos-qty>input{appearance:textfield;-moz-appearance:textfield}
 .sales-pos-fieldset{border:0;padding:0;margin:0;min-width:0}
 .sales-pos-fieldset>h1{font-size:36px;margin:10px 0}.sales-pos-fieldset>p{color:var(--muted);line-height:1.6;margin-bottom:24px}
 .sales-pos-full .payment-summary{position:sticky;top:0}
