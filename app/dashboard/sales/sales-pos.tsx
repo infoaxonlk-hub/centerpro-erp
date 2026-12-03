@@ -42,13 +42,10 @@ export function SalesPOS({organizationId,centers,customers:initialCustomers,prod
   setDraftKey(id&&/^[a-f0-9-]{36}$/i.test(id)?`${baseDraftKey}:${id}`:baseDraftKey);
   setDraftBooted(true);
  },[baseDraftKey]);
- useEffect(()=>{
-  try{setEntryMode(localStorage.getItem("centerpro-sales-view")==="detailed"?"detailed":"pos");}catch{setEntryMode("pos");}
- },[]);
  useEffect(()=>{if(!showDraftMenu)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape")setShowDraftMenu(false);};window.addEventListener("keydown",close);return()=>window.removeEventListener("keydown",close);},[showDraftMenu]);
  function changeEntryMode(mode:"pos"|"detailed"){
   setEntryMode(mode);
-  try{localStorage.setItem("centerpro-sales-view",mode);}catch{/* View still works in private browsing. */}
+  setError("");
  }
  function draftSnapshot():SaleDraft{return {centerId,lines,payments,customerId,notes,checkout,laborSessionId,laborLoadCount,entryMode,requestId:requestId.current};}
  async function switchSalesDraft(targetKey?:string){
@@ -93,6 +90,7 @@ export function SalesPOS({organizationId,centers,customers:initialCustomers,prod
     setCenterId(draft.centerId);setLines(draft.lines);setPayments(draft.payments);
     setCustomerId(draft.customerId);setNotes(draft.notes);setCheckout(draft.checkout);
     setLaborSessionId(draft.laborSessionId??"");setLaborLoadCount(draft.laborLoadCount??"0");
+    if(draft.lines.length||draft.checkout)setEntryMode(draft.entryMode==="detailed"?"detailed":"pos");
     requestId.current=draft.requestId??null;
    }
    // Pending sales are separate from unfinished drafts. Never bind a queued sale
@@ -207,8 +205,8 @@ export function SalesPOS({organizationId,centers,customers:initialCustomers,prod
    <div className="purchase-order-current" title="Temporary draft reference. Official sale number assigned after confirmation."><span>Order</span><strong>{draftReference}</strong><small>Draft</small></div>
    <div className="purchase-order-tools">
     <label className="purchase-order-mode"><span className="purchase-order-mode-label">Sales view</span>
-     <select aria-label="Sales view" value={entryMode} disabled={busy||switchingDraft||checkout} onChange={e=>changeEntryMode(e.target.value as "pos"|"detailed")}>
-      <option value="pos">POS</option><option value="detailed">Detailed</option>
+     <select aria-label="Sales view" value={entryMode} disabled={busy||switchingDraft||checkout||!draftReady} onChange={e=>changeEntryMode(e.target.value as "pos"|"detailed")}>
+      <option value="pos">POS</option><option value="detailed">Paddy Purchasing</option>
      </select>
     </label>
     {entryMode==="pos"&&!checkout&&<button type="button" className="purchase-order-icon sales-cart-shortcut" title="View current sale cart" aria-label={`View cart (${lines.length} items)`} aria-controls="sales-pos-cart" disabled={!lines.length||busy||switchingDraft} onClick={()=>{const cart=document.getElementById("sales-pos-cart");cart?.scrollIntoView({block:"start",inline:"nearest"});cart?.focus({preventScroll:true});}}><ShoppingCart size={20} aria-hidden="true"/>{lines.length>0&&<span className="purchase-order-count">{lines.length}</span>}</button>}
