@@ -41,3 +41,31 @@ assert.equal(formatPurchaseQuantityByUnit([
 ], [{id:'a',unit_of_measure:'KG'},{id:'b',unit_of_measure:'PCS'}]), '13.5 KG · 2 PCS');
 assert.equal(formatPurchaseQuantityByUnit([], []), '0');
 console.log('PASS: CenterPro 044 purchase UI, multi-draft, labor and UOM checks');
+
+// Exercise the actual POS quantity field without a browser or database.
+assert(form.includes('<PurchaseQuantityInput'), 'POS quantity must use the editable quantity field');
+const quantitySource = fs.readFileSync(path.join(root,'components/purchase-quantity-input.tsx'),'utf8');
+const quantityJs = ts.transpileModule(quantitySource,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020,jsx:ts.JsxEmit.ReactJSX}}).outputText;
+let draft = null;
+const quantityModule={exports:{}};
+new Function('require','module','exports',quantityJs)(id=>{
+  if(id==='react')return {useState:()=>[draft,next=>{draft=next;}]};
+  if(id==='react/jsx-runtime')return {jsx:(type,props)=>({type,props})};
+  throw Error('Unexpected import '+id);
+},quantityModule,quantityModule.exports);
+const {PurchaseQuantityInput,normalizePurchaseQuantityEdit}=quantityModule.exports;
+let quantity=0;
+const field=()=>PurchaseQuantityInput({value:quantity,onValueChange:next=>{quantity=next;}}).props;
+const type=text=>field().onChange({currentTarget:{value:text}});
+assert.equal(field().value,'');
+assert.equal(field().placeholder,'0');
+assert.equal(field().inputMode,'decimal');
+type('0');type('05');assert.equal(quantity,5);assert.equal(field().value,'5');
+type('');assert.equal(quantity,0);assert.equal(field().value,'');
+type('0.');assert.equal(field().value,'0.');type('0.125');assert.equal(quantity,0.125);assert.equal(field().value,'0.125');
+type('0.1259');assert.equal(quantity,0.125);type('-2');assert.equal(quantity,0.125);
+quantity=3;assert.equal(field().value,'3');let selected=false;field().onFocus({currentTarget:{select:()=>{selected=true;}}});assert(selected);
+field().onKeyDown({key:'ArrowUp',preventDefault(){}});assert.equal(quantity,3.001);
+type('');field().onBlur();assert.equal(quantity,0);assert.equal(field().value,'');
+assert.equal(normalizePurchaseQuantityEdit('000.250'),'0.250');
+console.log('PASS: POS purchase quantity can be cleared, typed without leading zeroes and edited with three decimal places');
