@@ -23,7 +23,7 @@ for(const check of [
  ['multiple-draft navigation', 'switchSalesDraft(row.key)'],
  ['temporary reference', 'draftReference'],
  ['accessible view selection', 'aria-label="Sales view"'],
- ['device-level saved view preference', 'centerpro-sales-view'],
+ ['manual view selection', '<option value="detailed">Paddy Purchasing</option>'],
  ['detailed view', '<DetailedSalesEntry'],
  ['consistent compact header', 'className="purchase-order-topbar sales-order-topbar"'],
  ['payments carried with draft', 'centerId,lines,payments,customerId,notes,checkout,laborSessionId,laborLoadCount,entryMode,requestId:requestId.current'],
