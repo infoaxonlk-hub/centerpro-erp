@@ -211,7 +211,8 @@ export function SalesPOS({organizationId,centers,customers:initialCustomers,prod
       <option value="pos">POS</option><option value="detailed">Detailed</option>
      </select>
     </label>
-    <button type="button" className="purchase-order-icon" title="Open saved sales drafts" aria-label={`Open sales drafts (${heldDrafts.length} held)`} aria-expanded={showDraftMenu} aria-controls="sales-drafts-popover" disabled={!draftReady||switchingDraft||busy} onClick={()=>setShowDraftMenu(v=>!v)}><Layers3 size={19} aria-hidden="true"/>{heldDrafts.length>0&&<span className="purchase-order-count">{heldDrafts.length}</span>}</button>
+    {entryMode==="pos"&&!checkout&&<button type="button" className="purchase-order-icon sales-cart-shortcut" title="View current sale cart" aria-label={`View cart (${lines.length} items)`} aria-controls="sales-pos-cart" disabled={!lines.length||busy||switchingDraft} onClick={()=>{const cart=document.getElementById("sales-pos-cart");cart?.scrollIntoView({block:"start",inline:"nearest"});cart?.focus({preventScroll:true});}}><ShoppingCart size={20} aria-hidden="true"/>{lines.length>0&&<span className="purchase-order-count">{lines.length}</span>}</button>}
+     <button type="button" className="purchase-order-icon" title="Open saved sales drafts" aria-label={`Open sales drafts (${heldDrafts.length} held)`} aria-expanded={showDraftMenu} aria-controls="sales-drafts-popover" disabled={!draftReady||switchingDraft||busy} onClick={()=>setShowDraftMenu(v=>!v)}><Layers3 size={19} aria-hidden="true"/>{heldDrafts.length>0&&<span className="purchase-order-count">{heldDrafts.length}</span>}</button>
     <button type="button" className="purchase-order-icon purchase-order-new" title="Hold current sale and start a new one" aria-label="Hold & new sale" disabled={!draftReady||switchingDraft||busy} onClick={()=>void switchSalesDraft()}><Plus size={21} aria-hidden="true"/></button>
    </div>
    {showDraftMenu&&<div id="sales-drafts-popover" className="purchase-drafts-popover" role="group" aria-label="Saved sales drafts">
@@ -249,7 +250,7 @@ export function SalesPOS({organizationId,centers,customers:initialCustomers,prod
      return <button key={q.id} className="pos-product" disabled={!stockReady||remaining<0.001} onClick={()=>addProduct(p,q.id)} aria-label={"Add "+p.name+" "+q.name}><span>{p.code}</span><strong>{p.name}</strong><small>{q.name} · {p.unit_of_measure}</small><b>{defaultPrice?"Last price · "+money(defaultPrice):"Enter selling price"}</b><span className={"sales-stock "+(remaining<0.001?"empty":"")}>{stockReady?qty(remaining)+" "+p.unit_of_measure+" available":"Loading stock…"}</span><em>{remaining<0.001?"Out of stock":<><Plus size={15}/> Add to sale</>}</em></button>;
     }))}{!filtered.some(p=>p.product_qualities.some(q=>q.is_active))&&<p className="product-empty">No products match this search.</p>}</div>
    </section>
-   <aside className="pos-cart" aria-label="Sale cart">
+   <aside id="sales-pos-cart" tabIndex={-1} className="pos-cart" aria-label="Sale cart">
     <div className="pos-cart-head"><div><ShoppingCart/><strong>Current sale</strong></div><span>{lines.length} item{lines.length===1?"":"s"}</span></div>
     <div className="pos-cart-lines">{!lines.length?<div className="pos-empty-cart"><ShoppingCart/><strong>Your cart is empty</strong><span>Select a product to begin</span></div>:lines.map((l,index)=>{
      const p=products.find(p=>p.id===l.product_id),invalid=invalidLine(l);return <article className={"pos-cart-line "+(invalid?"sales-invalid":"")} key={l.key}>
