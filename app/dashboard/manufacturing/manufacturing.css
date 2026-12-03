@@ -102,3 +102,10 @@
  .bom-catalog-counts{gap:5px}
  .bom-catalog-counts small{font-size:9px}
 }
+
+/* Search and category filters are local to each BoM product role. */
+.bom-product-picker{display:grid;gap:8px;min-width:0;align-content:start}
+.bom-product-picker label{min-width:0}
+.bom-product-picker input,.bom-product-picker select{min-width:0;max-width:100%;box-sizing:border-box}
+.bom-product-picker small{font-size:11px;color:var(--muted);font-weight:500;overflow-wrap:anywhere}
+@media(max-width:760px){.bom-product-picker input,.bom-product-picker select{min-height:44px;font-size:16px}}
