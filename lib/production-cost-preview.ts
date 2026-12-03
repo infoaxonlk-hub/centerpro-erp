@@ -1,4 +1,4 @@
-type Input={product_id:string;quality_id:string;lot_id?:string|null;quantity:string|number;source_selection?:string};
+type Input={product_id:string;quality_id:string;lot_id?:string|null;quantity:string|number;source_selection?:string;source_location_id?:string|null};
 type Lot={center_id:string;location_id:string;product_id:string;quality_id:string;lot_id:string|null;lot_number?:string;available_quantity:string|number;inventory_value?:string|number;received_at?:string};
 export type ProductionAllocation={lot_id:string|null;lot_number:string;quantity:number;inventory_value:number|null};
 const round=(n:number)=>Math.round(n*1e6)/1e6;
@@ -17,9 +17,9 @@ function lotOrder(a:Lot,b:Lot){
 }
 // One shared pool per source, depleted in component order. Database posting is authoritative.
 export function productionAllocationPreview(inputs:readonly Input[],lots:readonly Lot[],center:string,location:string){
- const pools=lots.filter(l=>l.center_id===center&&l.location_id===location).map(l=>({...l,remaining:Math.max(0,Number(l.available_quantity)),value:l.inventory_value===undefined?null:Number(l.inventory_value)})).sort(lotOrder);
+ const pools=lots.filter(l=>l.center_id===center).map(l=>({...l,remaining:Math.max(0,Number(l.available_quantity)),value:l.inventory_value===undefined?null:Number(l.inventory_value)})).sort(lotOrder);
  return inputs.map(input=>{
-  const matching=pools.filter(l=>l.product_id===input.product_id&&l.quality_id===input.quality_id&&(input.source_selection==='legacy'?l.lot_id===null:!input.lot_id||l.lot_id===input.lot_id));
+  const matching=pools.filter(l=>l.location_id===(input.source_location_id??location)&&l.product_id===input.product_id&&l.quality_id===input.quality_id&&(input.source_selection==='legacy'?l.lot_id===null:!input.lot_id||l.lot_id===input.lot_id));
   const available=round(matching.reduce((sum,l)=>sum+l.remaining,0)),required=Math.max(0,Number(input.quantity)||0);
   let need=required;
   const allocations:ProductionAllocation[]=[];

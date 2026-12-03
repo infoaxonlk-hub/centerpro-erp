@@ -60,7 +60,7 @@ const lots=[{center_id:'c',location_id:'l',product_id:'raw',quality_id:'q-raw',l
  er().find(e=>e.type?.name==='BomProductFields'&&!e.props.output).props.onChange('raw','q-raw');
  const nameField=er().find(e=>e.type==='label'&&text(e).startsWith('BoM name'));elements(nameField).find(e=>e.type==='input').props.onChange({target:{value:'Rice BoM'}});
  assert.ok(!er().some(e=>e.props.name==='lot_id'||e.props['aria-label']?.startsWith('Source lot')));
- er().find(e=>e.type==='button'&&text(e)==='Add operation').props.onClick();assert.ok(er().some(e=>text(e)==='Remove operation'));
+ er().find(e=>e.type==='button'&&text(e)==='Add operation').props.onClick();assert.ok(er().some(e=>e.type==='button'&&e.props['aria-label']==='Remove operation'));
  await er().find(e=>e.type==='form').props.onSubmit({preventDefault(){}});assert.equal(editorCalls[0].name,'save_manufacturing_bom');assert.equal(editorCalls[0].args.p_data.components[0].product_id,'raw');assert.equal(editorCalls[0].args.p_data.components[0].lot_id,undefined);assert.equal(editorCalls[0].args.p_data.finished_product_id,'rice');
  const{BomDestinationFields}=load('app/dashboard/manufacturing/bom-fields.tsx',eh);const locationElements=elements(BomDestinationFields({centers,centerId:'c',locationId:'l',onChange(){}}));assert.ok(!locationElements.some(e=>e.type==='option'&&e.props.value==='inactive'));assert.ok(!locationElements.some(e=>e.type==='option'&&e.props.value==='dl'));
  console.log('PASS BoM editor / matching product selection, scaled plans, preserved actuals, source scoping, actual labor/cost payload, configured destinations, no BoM lots, stable completion retry IDs.');

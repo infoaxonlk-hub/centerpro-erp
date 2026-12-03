@@ -341,6 +341,11 @@
       "file_name": "069_cancellation_return_guard_order.sql",
       "sha256": "4972f5b88b4fd2860ba60749a549f1b93e8f31c8ab4d663940451be114c59fc2",
       "kind": "migration"
+    },
+    {
+      "file_name": "074_manufacturing_component_locations.sql",
+      "sha256": "385d94f169415e1e5a808988c088cf10c782a5827acb4f61726db980c84cc403",
+      "kind": "migration"
     }
   ]
 }
