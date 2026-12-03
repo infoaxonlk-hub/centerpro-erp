@@ -1,3 +1,4 @@
+import {moneyFormatter} from "@/lib/money";
 import Link from "next/link";
 import {requirePermission} from "@/lib/access";
 import "../bank.css";
@@ -8,7 +9,7 @@ type Center={id:string;code:string;name:string};
 type BookRow={entry_id:string;posted_at:string;center_name:string;description:string;reference:string|null;debit:number|string;credit:number|string;running_balance:number|string};
 const first=(v:string|string[]|undefined)=>typeof v==="string"?v:"";
 const cleanDate=(s:string)=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&!Number.isNaN(Date.parse(`${s}T00:00:00Z`))?s:"";
-const money=(x:number)=>new Intl.NumberFormat("en-LK",{minimumFractionDigits:2,maximumFractionDigits:2}).format(x);
+const money=(x:number)=>moneyFormatter.format(x);
 const dateText=(x:string)=>new Intl.DateTimeFormat("en-LK",{timeZone:"Asia/Colombo",year:"numeric",month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit"}).format(new Date(x));
 const one=<T,>(v:T|T[]|null):T|null=>Array.isArray(v)?v[0]??null:v;
 const PAGE_SIZE=50;
@@ -64,8 +65,8 @@ export default async function BankStatementPage({searchParams}:{searchParams:Pro
   {selected&&!invalidAccount&&!invalidCenter&&!invalidDate&&!fetchError&&<>
    <div className="bank-statement-summary">
     <article className="panel"><span>Company bank account</span><strong>{one(selected.payment_banks)?.name} · {selected.account_number}</strong></article>
-    <article className="panel"><span>Current full-account balance</span><strong>LKR {money(balance??0)}</strong></article>
-    <article className="panel"><span>Opening before displayed entries</span><strong>{opening===null?"—":`LKR ${money(opening)}`}</strong></article>
+    <article className="panel"><span>Current full-account balance</span><strong>{money(balance??0)}</strong></article>
+    <article className="panel"><span>Opening before displayed entries</span><strong>{opening===null?"—":`${money(opening)}`}</strong></article>
    </div>
    <p className="bank-note">Running balance always includes ALL centers and Admin deposits, even when filtered to one center. Center filter only changes which transactions are shown.</p>
    <div className="panel bank-statement-table"><div className="bank-statement-heading"><h2>Bank Book — Debit / Credit</h2><span>Page {page}</span></div>

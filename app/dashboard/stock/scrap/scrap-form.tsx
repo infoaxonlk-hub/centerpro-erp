@@ -1,5 +1,6 @@
 "use client";
 
+import {moneyFormatter} from "@/lib/money";
 import {useMemo,useState} from "react";
 import {useRouter} from "next/navigation";
 import {MapPin,PackageX,Search,TriangleAlert} from "lucide-react";
@@ -9,7 +10,7 @@ import {notify} from "@/components/feedback";
 export type ScrapLocation={id:string;code:string;name:string};
 export type ScrapCenter={id:string;code:string;name:string;locations:ScrapLocation[]};
 export type ScrapBalance={key:string;centerId:string;locationId:string;productId:string;qualityId:string;centerLabel:string;locationLabel:string;productCode:string;productName:string;qualityName:string;unit:string;quantity:number;value:number;tracksSacks?:boolean;sacks?:number};
-const money=new Intl.NumberFormat("en-LK",{style:"currency",currency:"LKR"});
+const money=moneyFormatter;
 
 export function StockScrapForm({centers,balances}:{centers:ScrapCenter[];balances:ScrapBalance[]}){
  const router=useRouter();

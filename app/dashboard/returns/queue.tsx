@@ -1,5 +1,6 @@
 "use client";
 
+import {moneyFormatter} from "@/lib/money";
 import Link from "next/link";
 import {useState} from "react";
 import {createClient} from "@/lib/supabase/client";
@@ -9,7 +10,7 @@ type Rel<T> = T | T[] | null;
 type ReturnLine = {product_name:string;quality_name:string;unit:string;quantity:number;line_total:number};
 type ReturnRequest = {id:string;bill_type:string;bill_id:string;bill_number:string;reason:string;total_amount:number;applied_to_due:number;unapplied_credit:number;status:string;requested_at:string;review_note:string|null;centers:Rel<{code:string;name:string}>;profiles:Rel<{full_name:string}>;bill_return_lines:ReturnLine[]};
 const one=<T,>(value:Rel<T>)=>Array.isArray(value)?value[0]??null:value;
-const money=new Intl.NumberFormat("en-LK",{style:"currency",currency:"LKR"});
+const money=moneyFormatter;
 
 export function ReturnRequestQueue({requests}:{requests:ReturnRequest[]}){
  const [busy,setBusy]=useState("");

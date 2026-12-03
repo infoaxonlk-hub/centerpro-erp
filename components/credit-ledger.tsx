@@ -1,4 +1,5 @@
 "use client";
+import {moneyFormatter} from "@/lib/money";
 import "@/app/report-date-ranges.css";
 import "@/app/credit-ledger.css";
 import {useMemo,useState,useRef} from "react";
@@ -9,7 +10,7 @@ import {notify} from "@/components/feedback";
 import {colomboDay} from "@/lib/report-dates";
 export type CreditRow={orderSource?:string;customerId?:string;id:string;billId:string;number:string;date:string;center:string;party:string;phone:string;total:number;original:number;outstanding:number;status:string};
 export type CreditBank={id:string;label:string};
-const money=new Intl.NumberFormat("en-LK",{style:"currency",currency:"LKR"});
+const money=moneyFormatter;
 export function CreditLedger({type,rows,banks,farmScope}:{type:"receivable"|"payable";rows:CreditRow[];banks:CreditBank[];farmScope?:string}){
  const collectionRequest=useRef<string|null>(null);const [source,setSource]=useState(""),[customer,setCustomer]=useState("");
  const [search,setSearch]=useState(""),[from,setFrom]=useState(""),[to,setTo]=useState(""),[selected,setSelected]=useState<CreditRow|null>(null),[amount,setAmount]=useState(""),[method,setMethod]=useState("cash"),[bank,setBank]=useState(""),[reference,setReference]=useState(""),[busy,setBusy]=useState(false);

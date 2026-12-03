@@ -1,10 +1,11 @@
+import {moneyFormatter} from "@/lib/money";
 import Link from "next/link";
 import {ArrowDownToLine,ArrowUpFromLine,Boxes,ClipboardList,PackageSearch,Wallet} from "lucide-react";
 import type {DashboardSummary} from "@/lib/dashboard-summary";
 import "@/app/dashboard-summary.css";
 const number=(value:number)=>value.toLocaleString("en-LK",{maximumFractionDigits:3});
-const amount=(value:number)=>value.toLocaleString("en-LK",{minimumFractionDigits:2,maximumFractionDigits:2});
-function Money({value}:{value:number}){return <div className="dashboard-money"><small>LKR</small><strong>{amount(value)}</strong></div>;}
+const amount=moneyFormatter.format;
+function Money({value}:{value:number}){return <div className="dashboard-money"><strong>{amount(value)}</strong></div>;}
 export function DashboardMetrics({summary}:{summary:DashboardSummary}){
  return <section className="dashboard-overview-summary" aria-label="Business summary">
   <div className="dashboard-summary-heading"><div><span className="eyebrow dark">AT A GLANCE</span><h2>Business summary</h2></div><span>{summary.day} · Sri Lanka time</span></div>
@@ -15,7 +16,7 @@ export function DashboardMetrics({summary}:{summary:DashboardSummary}){
     <Money value={summary.todaySales}/><small>{summary.todaySaleCount} confirmed sale{summary.todaySaleCount===1?"":"s"} today</small></article>}
    {summary.centerCash!==null&&<article className="dashboard-summary-card cash"><span className="dashboard-summary-label"><Wallet size={18}/> Center available cash</span>
     <Money value={summary.centerCash.total}/><small>{summary.centerCash.centers.length} permitted center{summary.centerCash.centers.length===1?"":"s"}</small>
-    {summary.centerCash.centers.length>0&&<details className="dashboard-center-balances"><summary>By center</summary><ul>{summary.centerCash.centers.map(center=><li key={center.id}><span>{center.name}</span><b>LKR {amount(center.balance)}</b></li>)}</ul></details>}</article>}
+    {summary.centerCash.centers.length>0&&<details className="dashboard-center-balances"><summary>By center</summary><ul>{summary.centerCash.centers.map(center=><li key={center.id}><span>{center.name}</span><b>{amount(center.balance)}</b></li>)}</ul></details>}</article>}
    {summary.purchaseOrderCount!==null&&<article className="dashboard-summary-card orders"><span className="dashboard-summary-label"><ClipboardList size={18}/> Purchase order count</span>
     <strong>{number(summary.purchaseOrderCount)}</strong><small>Confirmed orders, all time</small></article>}
    {summary.stock!==null&&<article className="dashboard-summary-card stock"><span className="dashboard-summary-label"><Boxes size={18}/> Total stock</span>

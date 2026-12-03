@@ -1,5 +1,6 @@
 "use client";
 
+import {moneyFormatter} from "@/lib/money";
 import { useState } from "react";
 import { Banknote, CheckCircle2, Landmark, Wallet } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -31,7 +32,7 @@ type Props = {
 };
 
 const currency = (value: number) =>
-  new Intl.NumberFormat("en-LK", { style: "currency", currency: "LKR" }).format(value);
+  moneyFormatter.format(value);
 const one = <T,>(item: T | T[] | null): T | null => Array.isArray(item) ? item[0] ?? null : item;
 
 export function UnifiedCash({ isAdmin, centers, accounts, issues }: Props) {

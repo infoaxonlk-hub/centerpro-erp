@@ -1,8 +1,9 @@
+import {moneyFormatter} from "@/lib/money";
 import {requirePermission} from "@/lib/access";
 import {readAll} from "@/lib/read-all";
 import {Building2,CalendarDays,FileBarChart2} from "lucide-react";
 import "./profit-loss.css";
-const money=(value:unknown)=>new Intl.NumberFormat('en-LK',{style:'currency',currency:'LKR'}).format(Number(value??0));
+const money=(value:unknown)=>moneyFormatter.format(Number(value??0));
 export default async function ProfitLossPage({searchParams}:{searchParams:Promise<{from?:string;to?:string;center?:string}>}){
  const{profile,supabase}=await requirePermission('payment_reports');const params=await searchParams;
  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Colombo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());

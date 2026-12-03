@@ -1,5 +1,6 @@
 "use client";
 
+import {moneyFormatter} from "@/lib/money";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { notify } from "@/components/feedback";
@@ -36,7 +37,7 @@ export function RequestBillReturn({ type, billId, billNumber, lines }: { type: "
         <input aria-label={`Return quantity for ${line.name}`} type="number" min="0" max={line.available} step="0.001" value={quantities[line.id] ?? ""} disabled={line.available <= 0} onChange={event => setQuantities(current => ({ ...current, [line.id]: event.target.value }))} />
         {(line.sacks??0)>0&&<span className="return-sacks">Return sacks<input aria-label={"Return sacks for "+line.name} type="number" min="0" max={line.sacks} step="1" value={sacks[line.id]??""} required={Number(quantities[line.id]??0)>0} onChange={event=>setSacks(current=>({...current,[line.id]:event.target.value}))}/></span>}
       </label>)}</div>
-      <p className="return-request-total">Estimated credit note: <strong>{new Intl.NumberFormat("en-LK", { style: "currency", currency: "LKR" }).format(total)}</strong></p>
+      <p className="return-request-total">Estimated credit note: <strong>{moneyFormatter.format(total)}</strong></p>
       <label>Reason<textarea required minLength={4} value={reason} onChange={event => setReason(event.target.value)} placeholder="For example: damaged goods" /></label>
       <p className="form-help">Approved returns add sale items back to stock or remove purchase items from stock. The bill due is reduced first; any remaining value is recorded as an unapplied credit note.</p>
       <div className="dialog-actions"><button type="button" className="ghost" onClick={() => setOpen(false)}>Back</button><button className="primary" disabled={busy || chosen.length === 0}>{busy ? "Sending…" : "Send return request"}</button></div>

@@ -1,3 +1,4 @@
+import {moneyFormatter} from "@/lib/money";
 import Link from "next/link";
 import {redirect} from "next/navigation";
 import "@/app/report-date-ranges.css";
@@ -7,7 +8,7 @@ import {requirePermission} from "@/lib/access";
 import {StockScrapForm,type ScrapBalance,type ScrapCenter} from "./scrap-form";
 import "../stock-chart.css";
 
-const money=new Intl.NumberFormat("en-LK",{style:"currency",currency:"LKR"});
+const money=moneyFormatter;
 
 export default async function StockScrapPage({searchParams}:{searchParams:Promise<{from?:string;to?:string}>}){
  const {supabase:s,profile}=await requirePermission("dashboard","inventory");

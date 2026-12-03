@@ -1,4 +1,5 @@
 "use client";
+import {moneyFormatter} from "@/lib/money";
 import Link from 'next/link';
 import {useState} from 'react';
 import {useRouter} from 'next/navigation';
@@ -13,7 +14,7 @@ export type BomOrderDraft={id:string;order_number:string;bom_snapshot:Manufactur
  manufacturing_order_operations:(Omit<BomActualOperation,'actual_quantity'|'planned_quantity'|'cost_rate'>&{actual_quantity:number|string;planned_quantity:number|string;cost_rate:number|string})[]};
 type Props={initialOrder?:BomOrderDraft;initialProcess:'milling'|'drying'|'packing';boms:ManufacturingBom[];centers:Center[];products:Product[];lots:Lot[];suppliers:Supplier[];expenses:ProductionExpense[]};
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Colombo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-const money=(n:number)=>new Intl.NumberFormat('en-LK',{style:'currency',currency:'LKR'}).format(n);
+const money=(n:number)=>moneyFormatter.format(n);
 export function BomManufacturingOrderForm({initialOrder,initialProcess,boms,centers,products,lots,suppliers,expenses}:Props){
  const router=useRouter(),[requestId]=useState(()=>initialOrder?.id??crypto.randomUUID()),[process,setProcess]=useState(initialOrder?.process_type??initialProcess);
  const[loaded,setLoaded]=useState<ManufacturingBom|null>(initialOrder?.bom_snapshot??null),[loadedQuantity,setLoadedQuantity]=useState(Number(initialOrder?.production_quantity??0));

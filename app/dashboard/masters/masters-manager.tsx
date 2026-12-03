@@ -1,4 +1,5 @@
 "use client";
+import {moneyFormatter} from "@/lib/money";
 import "./product-process.css";
 import Link from "next/link";
 import {useMemo,useState} from "react";
@@ -11,7 +12,7 @@ type Product={product_type?:"stock"|"service";can_be_sold?:boolean;can_be_purcha
 type Category={id:string;code:string;name:string;description:string|null;is_active:boolean};
 type Supplier={id:string;name:string;nic_or_registration:string|null;phone:string|null;address:string|null;bank_details:string|null;notes:string|null;is_active:boolean};
 type Center={id:string;code:string;name:string};type Price={center_id:string;quality_id:string;price:number|string};type PriceTarget={product:Product;quality:Quality};
-const money=(n:number|string)=>new Intl.NumberFormat("en-LK",{style:"currency",currency:"LKR",maximumFractionDigits:2}).format(Number(n));
+const money=(n:number|string)=>moneyFormatter.format(Number(n));
 export function MastersManager({organizationId,canManage,canCreateProduct,canEditProduct,initialProducts,initialCategories,initialSuppliers,centers,initialPrices,initialTab="products"}:{organizationId:string;canManage:boolean;canCreateProduct:boolean;canEditProduct:boolean;initialProducts:Product[];initialCategories:Category[];initialSuppliers:Supplier[];centers:Center[];initialPrices:Price[];initialTab?:"products"|"categories"|"suppliers"}){
  const [tab,setTab]=useState<"products"|"categories"|"suppliers">(initialTab);const [products,setProducts]=useState(initialProducts);const [categories,setCategories]=useState(initialCategories);const [suppliers,setSuppliers]=useState(initialSuppliers);const [prices,setPrices]=useState(initialPrices);const [dialog,setDialog]=useState<"product"|"quality"|"category"|"supplier"|"view"|"edit"|null>(null);const [selectedProduct,setSelectedProduct]=useState("");const [priceTarget,setPriceTarget]=useState<PriceTarget|null>(null);const [search,setSearch]=useState("");const [busy,setBusy]=useState(false);const [error,setError]=useState("");
  const currentProduct=products.find(p=>p.id===selectedProduct);

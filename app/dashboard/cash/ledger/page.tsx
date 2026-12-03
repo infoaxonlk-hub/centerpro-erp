@@ -1,3 +1,4 @@
+import {moneyFormatter} from "@/lib/money";
 import Link from "next/link";
 import { requirePermission } from "@/lib/access";
 import "./cash-ledger.css";
@@ -15,7 +16,7 @@ type LedgerRow = {
   running_balance: number | string;
 };
 const PAGE_SIZE = 50;
-const lkr = (n: number) => new Intl.NumberFormat("en-LK", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+const lkr = (n: number) => moneyFormatter.format(n);
 const asText = (value: string | string[] | undefined) => typeof value === "string" ? value : "";
 const cleanDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) ? value : "";
 const dateText = (value: string) => new Intl.DateTimeFormat("en-LK", {
@@ -122,8 +123,8 @@ export default async function CashLedgerPage({ searchParams }: { searchParams: P
       {chosen && !invalidSelection && !(from && to && from > to) && !fetchError && <>
         <div className="cash-gl-summary">
           <article className="panel"><span>Account</span><strong>{chosen.code} · {chosen.name}</strong><small>Center Cash Account</small></article>
-          <article className="panel"><span>Current cash balance</span><strong>LKR {balance === null ? "Unavailable" : lkr(balance)}</strong><small>All posted transactions</small></article>
-          <article className="panel"><span>Opening balance of this page</span><strong>{openingBalance === null ? "—" : `LKR ${lkr(openingBalance)}`}</strong><small>Includes earlier transactions</small></article>
+          <article className="panel"><span>Current cash balance</span><strong>{balance === null ? "Unavailable" : lkr(balance)}</strong><small>All posted transactions</small></article>
+          <article className="panel"><span>Opening balance of this page</span><strong>{openingBalance === null ? "—" : lkr(openingBalance)}</strong><small>Includes earlier transactions</small></article>
         </div>
         <section className="panel cash-gl-statement" aria-label="Cash general ledger entries">
           <div className="cash-gl-statement-heading"><div><h2>General Ledger — Center Cash</h2><p>Debit increases cash · Credit reduces cash · Running balance uses all earlier postings</p></div><span>Page {page}</span></div>
