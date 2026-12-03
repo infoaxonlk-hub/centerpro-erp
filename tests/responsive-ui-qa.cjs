@@ -123,3 +123,6 @@ assert(appShell.includes('ariaLabel="Sign out"') && appShell.includes('title="Si
 assert(responsiveLayout.includes(".topbar-actions .topbar-action-label") && responsiveLayout.includes(".action-submit-label"), "Mobile header action labels must be visually hidden while remaining accessible");
 assert(responsiveLayout.includes("flex:0 0 38px") && responsiveLayout.includes("max-width:38px"), "Mobile Businesses and Sign out controls must be fixed-width icon buttons");
 assert(responsiveLayout.includes("text-overflow:ellipsis"), "Long user names must stay on one line in the mobile header");
+
+// Quantity entry regression must run in the existing responsive UI CI job.
+require('./purchase-pos-044.cjs');

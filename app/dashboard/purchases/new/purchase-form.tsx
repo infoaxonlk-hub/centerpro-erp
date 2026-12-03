@@ -1,5 +1,6 @@
 "use client";
 import {MoneyInput} from "@/components/money-input";
+import {PurchaseQuantityInput} from "@/components/purchase-quantity-input";
 import {moneyFormatter} from "@/lib/money";
 import {PurchaseLotFields} from "./purchase-lot-fields";
 import {purchaseRowsTotal,purchaseProductLotError,type PurchaseLotSelection} from "@/lib/purchase-lots";
@@ -1127,16 +1128,9 @@ export function PurchaseForm({
                         >
                           <Minus />
                         </button>
-                        <input
-                          type="number"
-                          min=".001"
-                          step=".001"
+                        <PurchaseQuantityInput
                           value={line.quantity}
-                          onChange={(e) =>
-                            update(line.key, {
-                              quantity: Number(e.target.value),
-                            })
-                          }
+                          onValueChange={(quantity) => update(line.key, { quantity })}
                         />
                         <button
                           onClick={() =>
