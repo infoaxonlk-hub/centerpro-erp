@@ -126,3 +126,11 @@
 .bom-dialog .bom-remove-button:hover{color:#b42318}
 @media(min-width:1050px){.bom-dialog .bom-product-picker{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.65fr) minmax(0,.8fr)}.bom-dialog .bom-operation-line{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,.8fr) minmax(0,.8fr)}}
 @media(max-width:760px){.bom-dialog{width:calc(100vw - 16px);max-width:calc(100vw - 16px);padding:14px}.bom-dialog .bom-product-picker{grid-template-columns:minmax(0,1fr);gap:9px}.bom-dialog .bom-edit-line{padding:48px 10px 10px}.bom-dialog .bom-remove-button{width:36px;height:36px;top:6px;right:8px}.bom-dialog .manufacturing-form-grid :is(input:not([type=checkbox]),select),.bom-dialog .bom-edit-line :is(input,select){min-height:44px;height:44px;font-size:16px}}
+
+/* Manufacturing workspace: three compact actions in one responsive row. */
+.manufacturing-page .manufacturing-compact-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:stretch;min-width:0;max-width:100%;flex:0 1 auto}
+.manufacturing-page .manufacturing-compact-actions:is(.manufacturing-actions,.manufacturing-quick-actions) a{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;width:100%;max-width:100%;min-height:44px;height:auto;padding:7px 10px;border-radius:8px;font-size:12px;line-height:1.25;box-sizing:border-box;white-space:normal;text-align:center}
+.manufacturing-page .manufacturing-compact-actions a svg{flex:0 0 15px}
+.manufacturing-page .manufacturing-compact-actions a span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:760px){.manufacturing-page .manufacturing-compact-actions{width:100%;grid-template-columns:repeat(3,minmax(0,1fr))}.manufacturing-page .manufacturing-compact-actions:is(.manufacturing-actions,.manufacturing-quick-actions) a{padding:6px 4px;font-size:11px;gap:4px}}
+@media(max-width:380px){.manufacturing-page .manufacturing-compact-actions:is(.manufacturing-actions,.manufacturing-quick-actions) a{flex-direction:column;gap:3px;padding:5px 3px}}

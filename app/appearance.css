@@ -18,3 +18,8 @@ html[data-theme=dark]{color-scheme:dark;--ink:#eeedf7;--muted:#aba9bd;--line:#39
 
 /* Keep app-launcher cards visually grouped like the sidebar navigation. */
 .launcher-section{margin:0 0 28px}.launcher-section>h2{margin:0 0 8px;padding:0 8px;color:var(--brand-dark);font-size:14px;font-weight:850;letter-spacing:.12em;text-transform:uppercase}.launcher-section .launcher-grid{padding:0}
+
+/* Manufacturing module navigation wraps within the viewport instead of scrolling sideways. */
+:is(.appearance-cards,.appearance-apps) .module-cards.manufacturing-module-cards{display:flex;flex-wrap:wrap;gap:5px;min-width:0;max-width:100%;overflow:visible;box-sizing:border-box}
+:is(.appearance-cards,.appearance-apps) .manufacturing-module-cards a{padding:7px 9px;font-size:11px;line-height:1.3;border-radius:8px;min-width:0;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:760px){:is(.appearance-cards,.appearance-apps) .module-cards.manufacturing-module-cards{padding:8px 10px}:is(.appearance-cards,.appearance-apps) .manufacturing-module-cards a{min-height:36px;display:flex;align-items:center;justify-content:center}}

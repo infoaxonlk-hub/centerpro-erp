@@ -13,6 +13,10 @@ import {
   ClipboardList,
   FileCheck2,
   Factory,
+  Sun,
+  Wheat,
+  PackageOpen,
+  ListTree,
   LayoutDashboard,
   UsersRound,
   PackagePlus,
@@ -34,7 +38,7 @@ type NavItem = {
   adminOnly?: boolean;
   centerUserOrStock?: boolean;
   icon: LucideIcon;
-  children?: { href: string; label: string; permission?: string; centerUserOrStock?: boolean }[];
+  children?: { href: string; label: string; permission?: string; centerUserOrStock?: boolean; icon?: LucideIcon }[];
 };
 
 type NavSection = {
@@ -82,10 +86,11 @@ export const sections: NavSection[] = [
       {href:"/dashboard/farm-services",label:"Services",permission:"farm_services",icon:Building2,children:[{href:"/dashboard/farm-services/new",label:"New Bill"},{href:"/dashboard/farm-services",label:"Service Orders"},{href:"/dashboard/farm-services/products",label:"Service Products"},{href:"/dashboard/farm-services/seasons",label:"Seasons"},{href:"/dashboard/farm-services/accounts",label:"Customer Accounts"}]},
       { href: "/dashboard/labor", label: "Labor & Sessions", permission: "labor", icon: UsersRound, children: [{href:"/dashboard/labor/laborers",label:"Laborers"},{href:"/dashboard/labor/sessions",label:"Sessions"}] },
       { href: "/dashboard/manufacturing", label: "Manufacturing", permission: "manufacturing", icon: Factory, children: [
-        { href: "/dashboard/manufacturing", label: "Production orders", permission: "manufacturing" },
-        { href: "/dashboard/manufacturing/orders/new?process=milling", label: "New milling order", permission: "manufacturing" },
-        { href: "/dashboard/manufacturing/orders/new?process=packing", label: "New packing run", permission: "manufacturing" },
-        { href: "/dashboard/manufacturing/recipes", label: "Recipes / BoM", permission: "manufacturing" },
+        { href: "/dashboard/manufacturing", label: "Production orders", permission: "manufacturing", icon: ClipboardList },
+        { href: "/dashboard/manufacturing/orders/new?process=drying", label: "Dry paddy", permission: "manufacturing", icon: Sun },
+        { href: "/dashboard/manufacturing/orders/new?process=milling", label: "New milling order", permission: "manufacturing", icon: Wheat },
+        { href: "/dashboard/manufacturing/orders/new?process=packing", label: "New packing run", permission: "manufacturing", icon: PackageOpen },
+        { href: "/dashboard/manufacturing/recipes", label: "Recipes / BoM", permission: "manufacturing", icon: ListTree },
       ] },
     ],
   },

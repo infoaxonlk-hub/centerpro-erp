@@ -84,3 +84,8 @@ for(const [filter,visible] of [['Paid',false],['Unpaid',true],['due',true],['Par
  assert.equal(markup.includes('labor-wage-row'),visible);
 }
 console.log('PASS: dedicated session details and worker payment filters.');
+
+// Manufacturing launcher shortcuts carry distinct icons and preserve permission checks.
+const manufacturingNav=sections.flatMap(s=>s.items).find(i=>i.href==='/dashboard/manufacturing');
+assert.ok(manufacturingNav.children.some(c=>c.href==='/dashboard/manufacturing/orders/new?process=drying'&&c.icon&&c.permission==='manufacturing'));
+assert.equal(new Set(manufacturingNav.children.map(c=>c.icon)).size,5);
