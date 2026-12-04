@@ -1,0 +1,9 @@
+.stock-transfer-item-group{min-width:0;border-bottom:1px solid var(--border, #d1d5db)}
+.stock-transfer-lot-panel{display:grid;gap:.75rem;padding:.75rem 1rem;min-width:0}
+.stock-transfer-lot-panel>label{display:grid;gap:.25rem;max-width:22rem}
+.stock-transfer-lot-list{display:grid;gap:.5rem}
+.stock-transfer-lot-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(6rem,10rem);gap:.75rem;align-items:center}
+.stock-transfer-lot-row span{min-width:0;overflow-wrap:anywhere}
+.stock-transfer-lot-row small{display:block;opacity:.8}
+.stock-transfer-lot-row input{width:100%;min-width:0}
+@media(max-width:480px){.stock-transfer-lot-panel{padding:.5rem}.stock-transfer-lot-row{grid-template-columns:minmax(0,1fr) minmax(4.5rem,6rem);gap:.5rem}}
