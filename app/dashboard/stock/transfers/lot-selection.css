@@ -53,3 +53,16 @@
 @media(max-width:420px){
  .app-shell .smart-transfer-line-fields{grid-template-columns:minmax(0,1fr)}
 }
+
+/* History header is inside a flush table panel: supply its own inset. */
+.app-shell .stock-transfer-history .stock-transfer-history-heading{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:16px 18px;margin:0;min-width:0}
+.app-shell .stock-transfer-history .stock-transfer-history-heading>div{display:grid;gap:5px;min-width:0}
+.app-shell .stock-transfer-history .stock-transfer-history-heading .eyebrow{display:block;line-height:1.4;margin:0}
+.app-shell .stock-transfer-history .stock-transfer-history-heading h2{font-size:19px;line-height:1.35;margin:0;overflow-wrap:anywhere}
+.app-shell .stock-transfer-history .stock-transfer-history-heading>span{flex-shrink:0;font-size:12px}
+.app-shell .stock-transfer-history td.table-empty[colspan]{text-align:center;white-space:normal;padding:30px 16px}
+@media(max-width:760px){
+ .app-shell .stock-transfer-history .stock-transfer-history-heading{padding:12px 2px;gap:8px}
+ .app-shell .stock-transfer-history .stock-transfer-history-heading h2{font-size:17px}
+ .app-shell .stock-transfer-history .stock-transfer-history-heading .eyebrow{font-size:10px}
+}
