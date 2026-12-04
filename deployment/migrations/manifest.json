@@ -346,6 +346,11 @@
       "file_name": "074_manufacturing_component_locations.sql",
       "sha256": "385d94f169415e1e5a808988c088cf10c782a5827acb4f61726db980c84cc403",
       "kind": "migration"
+    },
+    {
+      "file_name": "075_manual_transfer_lot_selection.sql",
+      "sha256": "c8526dede6c9652f2089f8a4f05686be10bce25b9b04de8d3f8f72ed4a39670c",
+      "kind": "migration"
     }
   ]
 }
