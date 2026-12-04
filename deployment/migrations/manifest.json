@@ -351,6 +351,11 @@
       "file_name": "075_manual_transfer_lot_selection.sql",
       "sha256": "b57ad8fea13246171c25a49c70f4b511a412ba2b63031a2501125c8cf41769b7",
       "kind": "migration"
+    },
+    {
+      "file_name": "076_inventory_lot_metadata.sql",
+      "sha256": "886f80b742827dcb5f8a4ff6f359a29f7358f040a0c715eeee3ff67aa7b56a2e",
+      "kind": "migration"
     }
   ]
 }
