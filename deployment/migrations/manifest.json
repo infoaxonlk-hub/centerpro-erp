@@ -349,7 +349,7 @@
     },
     {
       "file_name": "075_manual_transfer_lot_selection.sql",
-      "sha256": "b57ad8fea13246171c25a49c70f4b511a412ba2b63031a2501125c8cf41769b7",
+      "sha256": "ff85dee2ef52123f0b704e7f723a0f82b42ada60833e5900086d7a4515fb94e0",
       "kind": "migration"
     },
     {
