@@ -210,6 +210,45 @@ assert.equal(capitalizationPeriod.capitalizedExpenses,19);
 assert.equal(capitalizationPeriod.operatingExpenses,-19);
 assert.equal(capitalizationPeriod.netProfit,19);
 
+// Explicit transfer selection must override FIFO without changing total inventory value.
+const transferProduct=await product('MANUAL_TRANSFER');
+await buy(transferProduct,10,10,'MANUAL-OLD');
+await buy(transferProduct,20,30,'MANUAL-NEW');
+const oldLot=await lot('MANUAL-OLD'),newLot=await lot('MANUAL-NEW');
+const transferLine={product_id:transferProduct.id,quality_id:transferProduct.quality};
+const moveSelected=(request,quantity,lot_allocations)=>db.query(
+ "select create_stock_transfer_with_lots($1,$2,$3,$2,$4,$5::jsonb,'Manual selection') id",
+ [request,center,loc,loc2,JSON.stringify([{...transferLine,quantity,lot_allocations}])]);
+const transferBalance=async(locationId,lotId)=>Number((await db.query(
+ 'select coalesce(sum(available_quantity),0) qty from stock_lot_valuations() where location_id=$1 and lot_id=$2',
+ [locationId,lotId])).rows[0].qty);
+const selectedRequest=randomUUID(),beforeManualValue=await value();
+const selectedTransfer=(await moveSelected(selectedRequest,5,[{lot_id:newLot,quantity:5}])).rows[0].id;
+assert.equal(await transferBalance(loc,oldLot),10);
+assert.equal(await transferBalance(loc,newLot),15);
+assert.equal(await transferBalance(loc2,newLot),5);
+assert.equal(Number((await db.query('select total_value from stock_transfers where id=$1',[selectedTransfer])).rows[0].total_value),150);
+assert.equal(await value(),beforeManualValue);
+await moveSelected(selectedRequest,5,[{lot_id:newLot,quantity:5}]);
+assert.equal(await transferBalance(loc2,newLot),5);
+const beforeInvalidTransfers=await n('stock_transfers'),beforeInvalidMoves=await n('stock_movements');
+await assert.rejects(()=>moveSelected(randomUUID(),16,[{lot_id:newLot,quantity:16}]),/Insufficient selected lot stock/);
+await assert.rejects(()=>moveSelected(randomUUID(),3,[{lot_id:oldLot,quantity:2}]),/quantities must equal/);
+await assert.rejects(()=>moveSelected(randomUUID(),2,[{lot_id:oldLot,quantity:1},{lot_id:oldLot,quantity:1}]),/Duplicate selected lot/);
+await assert.rejects(()=>moveSelected(randomUUID(),1,[{lot_id:randomUUID(),quantity:1}]),/Insufficient selected lot stock/);
+assert.equal(await n('stock_transfers'),beforeInvalidTransfers);
+assert.equal(await n('stock_movements'),beforeInvalidMoves);
+const mixedTransfer=(await moveSelected(randomUUID(),6,[{lot_id:oldLot,quantity:2},{lot_id:newLot,quantity:4}])).rows[0].id;
+assert.equal(Number((await db.query('select total_value from stock_transfers where id=$1',[mixedTransfer])).rows[0].total_value),140);
+assert.equal(await transferBalance(loc2,oldLot),2);
+assert.equal(await transferBalance(loc2,newLot),9);
+assert.equal(await value(),beforeManualValue);
+const fifoTransfer=randomUUID();
+await db.query("select create_stock_transfer($1,$2,$3,$2,$4,$5::jsonb,'Automatic FIFO')",[fifoTransfer,center,loc,loc2,JSON.stringify([{...transferLine,quantity:1}])]);
+assert.equal(await transferBalance(loc2,oldLot),3);
+assert.equal(await transferBalance(loc2,newLot),9);
+assert.equal(await value(),beforeManualValue);
+
 // P&L permissions and center scoping are checked inside the database RPC.
 await assert.rejects(()=>db.query("select profit_loss_report('2020-01-01','2099-12-31',$1)",[randomUUID()]),/Center access/);
 await assert.rejects(()=>db.query('update manufacturing_cost_entries set amount=0 where order_id=$1',[order]),/permission denied|immutable/);
