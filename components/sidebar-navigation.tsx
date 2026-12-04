@@ -78,6 +78,7 @@ export const sections: NavSection[] = [
       },
       { href: "/dashboard/stock", label: "Inventory", centerUserOrStock: true, icon: Boxes, children: [
         { href: "/dashboard/stock", label: "Stock explorer", permission: "stock" },
+        { href: "/dashboard/stock/lots", label: "Lots & Traceability", permission: "stock" },
         { href: "/dashboard/stock/transfers", label: "Internal transfers", permission: "stock" },
         { href: "/dashboard/stock/adjustments", label: "Stock adjustment", permission: "stock_adjustment" },
         { href: "/dashboard/stock/movements", label: "Product movements", permission: "stock" },
