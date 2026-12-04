@@ -13,13 +13,12 @@ type Move = {
   product_qualities:Relation<{name:string}>;
 };
 type Allocation = {
-  id:number; lot_id:string; quantity:number|string; inventory_value:number|string;
+  id:number; lot_id:string|null; quantity:number|string; inventory_value:number|string;
   stock_movements:Relation<Move>;
-  purchase_lots:Relation<{lot_number:string;source_type:string}>;
 };
 type Lot = {
   id:string; number:string; product:string; quality:string; unit:string;
-  quantity:number; value:number; origin:string;
+  quantity:number; value:number; origin:string; createdAt:string;
   locations:Map<string,{name:string;quantity:number;value:number}>;
 };
 const qty = (n:number) => n.toLocaleString("en-LK",{maximumFractionDigits:3});
@@ -30,10 +29,14 @@ const labels:Record<string,string> = {
   stock_scrap:"Scrap",sales_return:"Sales return",purchase_return:"Purchase return",
   sale_cancellation:"Sale cancellation",purchase_cancellation:"Purchase cancellation",
 };
-const columns = "id,lot_id,quantity,inventory_value,purchase_lots(lot_number,source_type),stock_movements!inner(id,center_id,location_id,product_id,quality_id,movement_type,reference_type,reference_id,created_at,centers(name),locations(name),products(name,unit_of_measure),product_qualities(name))";
+const columns = "id,lot_id,quantity,inventory_value,stock_movements!inner(id,center_id,location_id,product_id,quality_id,movement_type,reference_type,reference_id,created_at,centers(name),locations(name),products(name,unit_of_measure),product_qualities(name))";
 
 export default async function InventoryLotsPage({searchParams}:{searchParams:Promise<{q?:string;lot?:string;status?:string;page?:string}>}){
-  const {supabase:s,profile}=await requirePermission("stock","inventory");
+  const {supabase:s,profile,business}=await requirePermission("stock","inventory");
+  const financial=profile.permissions.includes("payment_reports");
+  const canPurchase=profile.permissions.includes("purchases")&&business.enabledModules.includes("purchases");
+  const canSale=profile.permissions.includes("sales")&&business.enabledModules.includes("sales");
+  const canManufacture=profile.permissions.includes("manufacturing")&&business.enabledModules.includes("manufacturing");
   const params=await searchParams;
   const q=typeof params.q==="string"?params.q.trim().slice(0,100):"";
   const selected=typeof params.lot==="string"&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(params.lot)?params.lot:null;
@@ -52,24 +55,24 @@ export default async function InventoryLotsPage({searchParams}:{searchParams:Pro
     allocations.push(...(data??[]) as unknown as Allocation[]);
     if((data??[]).length<500)break;
   }
-  // The stock RPC can resolve current lot labels even without purchase permissions.
-  const names=new Map<string,string>();
+  // Includes historical lots with zero remaining stock, without purchase access.
+  const metadata=new Map<string,{number:string;origin:string;createdAt:string}>();
   for(let offset=0;;offset+=500){
-    const {data,error}=await s.rpc("stock_lot_valuations").range(offset,offset+499);
-    if(error)throw new Error("Lot balances could not be loaded: "+error.message);
-    for(const row of data??[])if(row.lot_id)names.set(row.lot_id,row.lot_number);
+    const {data,error}=await s.rpc("inventory_lot_metadata").range(offset,offset+499);
+    if(error)throw new Error("Lot metadata could not be loaded: "+error.message);
+    for(const row of data??[])metadata.set(row.lot_id,{number:row.lot_number,origin:row.source_type,createdAt:row.created_at});
     if((data??[]).length<500)break;
   }
   const lots=new Map<string,Lot>();
   for(const a of allocations){
     const m=one(a.stock_movements);
     if(!m||!a.lot_id)continue;
-    const meta=one(a.purchase_lots),product=one(m.products);
+    const meta=metadata.get(a.lot_id),product=one(m.products);
     const lot=lots.get(a.lot_id)??{
-      id:a.lot_id,number:meta?.lot_number??names.get(a.lot_id)??a.lot_id,
+      id:a.lot_id,number:meta?.number??a.lot_id,
       product:product?.name??"Product",quality:one(m.product_qualities)?.name??"",
       unit:product?.unit_of_measure??"unit",quantity:0,value:0,
-      origin:meta?.source_type??"Unknown",locations:new Map(),
+      origin:meta?.origin??"Unknown",createdAt:meta?.createdAt??m.created_at,locations:new Map(),
     };
     const location=lot.locations.get(m.location_id)??{
       name:[one(m.centers)?.name,one(m.locations)?.name].filter(Boolean).join(" / "),
@@ -84,13 +87,54 @@ export default async function InventoryLotsPage({searchParams}:{searchParams:Pro
     const lot=lots.get(selected);
     if(!lot)return <><div className="page-heading"><h1>Lot unavailable</h1><Link className="ghost" href={back}>All lots</Link></div><p className="panel">No accessible movements for this lot.</p></>;
     const rows=allocations.slice().sort((a,b)=>(one(b.stock_movements)?.created_at??"").localeCompare(one(a.stock_movements)?.created_at??"")||b.id-a.id);
+    const referenceTypes=[
+      {types:["purchase_order"],table:"purchase_orders",number:"po_number",path:"/dashboard/purchases/",allowed:canPurchase},
+      {types:["sales_order"],table:"sales_orders",number:"sale_number",path:"/dashboard/sales/",allowed:canSale},
+      {types:["manufacturing_order","packing_run"],table:"manufacturing_orders",number:"order_number",path:"/dashboard/manufacturing/orders/",allowed:canManufacture},
+      {types:["stock_transfer"],table:"stock_transfers",number:"transfer_number",path:"/dashboard/stock/transfers?transfer=",allowed:true},
+      {types:["stock_scrap"],table:"stock_scraps",number:"scrap_number",path:"/dashboard/stock/scrap",allowed:true},
+    ];
+    const documents=new Map<string,{label:string;href:string}>();
+    for(const spec of referenceTypes){
+      if(!spec.allowed)continue;
+      const ids=[...new Set(rows.map(a=>one(a.stock_movements)).filter(m=>m&&spec.types.includes(m.reference_type)).map(m=>m!.reference_id))];
+      for(let offset=0;offset<ids.length;offset+=100){
+        const {data,error}=await s.from(spec.table).select("id,"+spec.number).eq("organization_id",profile.organization_id).in("id",ids.slice(offset,offset+100));
+        if(error)throw new Error("Lot documents could not be loaded: "+error.message);
+        for(const d of (data??[]) as unknown as Record<string,string>[])documents.set(d.id,{label:d[spec.number],href:spec.path+(spec.table==="stock_scraps"?"":d.id)});
+      }
+    }
+    // Actual manufacturing allocations, not planned BoM quantities or input.lot_id
+    // (which is null when automatic FIFO consumed several source lots).
+    const productionIds=[...new Set(rows.map(a=>one(a.stock_movements)).filter(m=>m&&["manufacturing_order","packing_run"].includes(m.reference_type)).map(m=>m!.reference_id))];
+    const related:Allocation[]=[];
+    for(let start=0;start<productionIds.length;start+=50){
+      for(let offset=0;;offset+=500){
+        const {data,error}=await s.from("stock_lot_allocations").select(columns)
+          .eq("stock_movements.organization_id",profile.organization_id)
+          .in("stock_movements.reference_id",productionIds.slice(start,start+50))
+          .in("stock_movements.reference_type",["manufacturing_order","packing_run"]).order("id").range(offset,offset+499);
+        if(error)throw new Error("Production lineage could not be loaded: "+error.message);
+        related.push(...(data??[]) as unknown as Allocation[]);
+        if((data??[]).length<500)break;
+      }
+    }
+    const receipts=canPurchase?await s.from("purchase_lot_receipts").select("id,purchase_id,received_at,received_quantity,unit_of_measure,unit_purchase_price,purchase_orders(po_number,status),centers(name),locations(name)").eq("organization_id",profile.organization_id).eq("lot_id",selected).order("received_at").order("id").limit(1000):null;
+    if(receipts?.error)throw new Error("Lot receipts could not be loaded: "+receipts.error.message);
     return <>
-      <div className="page-heading"><div><span className="eyebrow dark">INVENTORY / LOT TRACEABILITY</span><h1>{lot.number}</h1><p>{lot.product} · {lot.quality}</p></div><Link className="ghost" href={back}>All lots</Link></div>
-      <section className="panel"><h2>Current balance</h2><p>{qty(lot.quantity)} {lot.unit} · {money(lot.value)} · Accessible locations only</p></section>
-      <section className="panel table-panel cp-responsive-table"><h2>Locations</h2><table><thead><tr><th>Location</th><th className="number">On hand</th><th className="number">Stock value</th></tr></thead><tbody>{[...lot.locations.entries()].map(([id,l])=><tr key={id}><td data-label="Location" className="cp-record-primary">{l.name}</td><td data-label="On hand" className="number">{qty(l.quantity)} {lot.unit}</td><td data-label="Stock value" className="number">{money(l.value)}</td></tr>)}</tbody></table></section>
-      <section className="panel table-panel cp-responsive-table"><h2>Transaction history</h2><p>Signed allocations from posted stock movements; a transfer has an outbound and inbound entry.</p><table><thead><tr><th>Date</th><th>Operation</th><th>Location</th><th>Reference</th><th className="number">Quantity</th><th className="number">Stock value</th></tr></thead><tbody>{rows.map(a=>{
+      <div className="page-heading"><div><span className="eyebrow dark">INVENTORY / LOT TRACEABILITY</span><h1>{lot.number}</h1><p>{lot.product} · {lot.quality} · {lot.origin.replaceAll("_"," ")} · Created {new Date(lot.createdAt).toLocaleDateString("en-GB",{timeZone:"Asia/Colombo"})}</p></div><Link className="ghost" href={back}>All lots</Link></div>
+      <section className="panel"><h2>Current balance</h2><p>{qty(lot.quantity)} {lot.unit}{financial&&" · "+money(lot.value)} · Accessible locations only</p></section>
+      <section className="panel table-panel cp-responsive-table"><h2>Locations</h2><table><thead><tr><th>Location</th><th className="number">On hand</th>{financial&&<th className="number">Stock value</th>}</tr></thead><tbody>{[...lot.locations.entries()].map(([id,l])=><tr key={id}><td data-label="Location" className="cp-record-primary">{l.name}</td><td data-label="On hand" className="number">{qty(l.quantity)} {lot.unit}</td>{financial&&<td data-label="Stock value" className="number">{money(l.value)}</td>}</tr>)}</tbody></table></section>
+      {canPurchase&&<section className="panel table-panel cp-responsive-table"><h2>Original purchase receipts</h2><p>Immutable received quantities, not current stock.</p><table><thead><tr><th>Purchase</th><th>Location</th><th>Received</th><th className="number">Quantity</th>{financial&&<th className="number">Unit price</th>}</tr></thead><tbody>{(receipts?.data??[]).map(r=><tr key={r.id}><td data-label="Purchase" className="cp-record-primary"><Link href={"/dashboard/purchases/"+r.purchase_id}>{one(r.purchase_orders)?.po_number??r.purchase_id}</Link><small>{one(r.purchase_orders)?.status}</small></td><td data-label="Location">{one(r.centers)?.name} / {one(r.locations)?.name}</td><td data-label="Received">{new Date(r.received_at).toLocaleString("en-GB",{timeZone:"Asia/Colombo"})}</td><td data-label="Quantity" className="number">{qty(Number(r.received_quantity))} {r.unit_of_measure}</td>{financial&&<td data-label="Unit price" className="number">{money(Number(r.unit_purchase_price))}</td>}</tr>)}{!(receipts?.data??[]).length&&<tr><td colSpan={financial?5:4}>No accessible purchase receipts.</td></tr>}</tbody></table>{(receipts?.data??[]).length===1000&&<p>Showing the first 1,000 receipts.</p>}</section>}
+      {productionIds.length>0&&<section className="panel table-panel cp-responsive-table"><h2>Manufacturing traceability</h2><p>Actual input and output lots for each connected production order. Open a related lot to continue backward or forward through drying, milling or packing. Only accessible locations are shown.</p>
+        {productionIds.map(id=><div key={id} className="lot-production-group"><h3>{documents.has(id)?<Link href={documents.get(id)!.href}>{documents.get(id)!.label}</Link>:"Production "+id}</h3><table><thead><tr><th>Direction</th><th>Product</th><th>Lot</th><th>Location</th><th className="number">Quantity</th></tr></thead><tbody>{related.filter(a=>one(a.stock_movements)?.reference_id===id).map(a=>{
+          const m=one(a.stock_movements);if(!m)return null;const p=one(m.products);
+          return <tr key={a.id}><td data-label="Direction">{Number(a.quantity)<0?"Input":"Output"}</td><td data-label="Product">{p?.name}</td><td data-label="Lot" className="cp-record-primary">{a.lot_id?<Link href={back+"?lot="+encodeURIComponent(a.lot_id)}>{metadata.get(a.lot_id)?.number??a.lot_id}{a.lot_id===selected?" (current)":""}</Link>:"Unassigned / Legacy"}</td><td data-label="Location">{one(m.locations)?.name}</td><td data-label="Quantity" className="number">{qty(Math.abs(Number(a.quantity)))} {p?.unit_of_measure}</td></tr>;
+        })}</tbody></table></div>)}
+      </section>}
+      <section className="panel table-panel cp-responsive-table"><h2>Transaction history</h2><p>Signed allocations from posted stock movements; a transfer has an outbound and inbound entry.</p><table><thead><tr><th>Date</th><th>Operation</th><th>Location</th><th>Reference</th><th className="number">Quantity</th>{financial&&<th className="number">Stock value</th>}</tr></thead><tbody>{rows.map(a=>{
         const m=one(a.stock_movements);if(!m)return null;
-        return <tr key={a.id}><td data-label="Date">{new Date(m.created_at).toLocaleString("en-GB",{timeZone:"Asia/Colombo"})}</td><td data-label="Operation" className="cp-record-primary">{labels[m.reference_type]??m.reference_type} · {m.movement_type.replaceAll("_"," ")}</td><td data-label="Location">{one(m.locations)?.name}</td><td data-label="Reference">{m.reference_id}</td><td data-label="Quantity" className="number">{qty(Number(a.quantity))} {lot.unit}</td><td data-label="Stock value" className="number">{money(Number(a.inventory_value))}</td></tr>;
+        return <tr key={a.id}><td data-label="Date">{new Date(m.created_at).toLocaleString("en-GB",{timeZone:"Asia/Colombo"})}</td><td data-label="Operation" className="cp-record-primary">{labels[m.reference_type]??m.reference_type} · {m.movement_type.replaceAll("_"," ")}</td><td data-label="Location">{one(m.locations)?.name}</td><td data-label="Reference">{documents.has(m.reference_id)?<Link href={documents.get(m.reference_id)!.href}>{documents.get(m.reference_id)!.label}</Link>:m.reference_id}</td><td data-label="Quantity" className="number">{qty(Number(a.quantity))} {lot.unit}</td>{financial&&<td data-label="Stock value" className="number">{money(Number(a.inventory_value))}</td>}</tr>;
       })}</tbody></table></section>
     </>;
   }
@@ -101,7 +145,7 @@ export default async function InventoryLotsPage({searchParams}:{searchParams:Pro
     <div className="page-heading"><div><span className="eyebrow dark">INVENTORY</span><h1>Lots &amp; Traceability</h1><p>Review tracked lot balances and posted stock movements in accessible locations.</p></div><Link className="ghost" href="/dashboard/stock">Stock explorer</Link></div>
     <form method="get" className="panel cp-filter-panel"><label>Search lot or product<input name="q" defaultValue={q} placeholder="Lot number or product" maxLength={100}/></label><label>Status<select name="status" defaultValue={status}><option value="all">All lots</option><option value="available">Available</option><option value="consumed">Zero balance</option></select></label><button className="primary">Apply filters</button><Link className="ghost" href={back}>Clear</Link></form>
     <section className="panel table-panel cp-responsive-table"><h2>Tracked lots</h2><p>{filtered.length} lots · Balances are scoped to accessible locations. Unassigned stock is not a numbered lot.</p>
-      <table><thead><tr><th>Lot number</th><th>Product</th><th>Quality</th><th className="number">On hand</th><th className="number">Stock value</th></tr></thead><tbody>{filtered.slice((page-1)*pageSize,page*pageSize).map(l=><tr key={l.id}><td data-label="Lot" className="cp-record-primary"><Link href={back+"?lot="+encodeURIComponent(l.id)}><strong>{l.number}</strong></Link></td><td data-label="Product">{l.product}</td><td data-label="Quality">{l.quality}</td><td data-label="On hand" className="number">{qty(l.quantity)} {l.unit}</td><td data-label="Stock value" className="number">{money(l.value)}</td></tr>)}{!filtered.length&&<tr><td colSpan={5} className="table-empty">No matching lots.</td></tr>}</tbody></table>
+      <table><thead><tr><th>Lot number</th><th>Product</th><th>Quality</th><th className="number">On hand</th>{financial&&<th className="number">Stock value</th>}</tr></thead><tbody>{filtered.slice((page-1)*pageSize,page*pageSize).map(l=><tr key={l.id}><td data-label="Lot" className="cp-record-primary"><Link href={back+"?lot="+encodeURIComponent(l.id)}><strong>{l.number}</strong></Link></td><td data-label="Product">{l.product}</td><td data-label="Quality">{l.quality}</td><td data-label="On hand" className="number">{qty(l.quantity)} {l.unit}</td>{financial&&<td data-label="Stock value" className="number">{money(l.value)}</td>}</tr>)}{!filtered.length&&<tr><td colSpan={financial?5:4} className="table-empty">No matching lots.</td></tr>}</tbody></table>
       <nav className="lot-receipt-pagination" aria-label="Lot pages">{page>1&&<Link className="ghost" href={href(page-1)}>Previous</Link>}{page*pageSize<filtered.length&&<Link className="ghost" href={href(page+1)}>Next</Link>}</nav>
     </section>
   </>;
