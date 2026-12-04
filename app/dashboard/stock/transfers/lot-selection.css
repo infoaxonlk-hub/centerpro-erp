@@ -1,9 +1,55 @@
-.stock-transfer-item-group{min-width:0;border-bottom:1px solid var(--border, #d1d5db)}
-.stock-transfer-lot-panel{display:grid;gap:.75rem;padding:.75rem 1rem;min-width:0}
-.stock-transfer-lot-panel>label{display:grid;gap:.25rem;max-width:22rem}
-.stock-transfer-lot-list{display:grid;gap:.5rem}
-.stock-transfer-lot-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(6rem,10rem);gap:.75rem;align-items:center}
-.stock-transfer-lot-row span{min-width:0;overflow-wrap:anywhere}
-.stock-transfer-lot-row small{display:block;opacity:.8}
-.stock-transfer-lot-row input{width:100%;min-width:0}
-@media(max-width:480px){.stock-transfer-lot-panel{padding:.5rem}.stock-transfer-lot-row{grid-template-columns:minmax(0,1fr) minmax(4.5rem,6rem);gap:.5rem}}
+/* Selected-product transfer composer. Scoped to transfers, using CenterPro theme tokens. */
+.app-shell .smart-transfer-form{min-width:0}
+.app-shell .smart-transfer-fields{display:block;border:0;margin:0;padding:0;min-width:0}
+.app-shell .smart-transfer-products{min-width:0}
+.app-shell .smart-transfer-count{font-size:12px;color:var(--muted);white-space:nowrap}
+.app-shell .smart-transfer-picker{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--canvas)}
+.app-shell .smart-transfer-picker:has(>label+label){grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+.app-shell .smart-transfer-form label{min-width:0}
+.app-shell .smart-transfer-picker label,.app-shell .smart-transfer-line-fields label,.app-shell .smart-transfer-lots label{display:grid;gap:6px;font-size:12px;font-weight:700;color:var(--muted)}
+.app-shell .smart-transfer-picker label>span,.app-shell .smart-transfer-lots label>span{display:flex;align-items:center;gap:5px}
+.app-shell .smart-transfer-picker :is(input,select),.app-shell .smart-transfer-line :is(input,select){box-sizing:border-box;width:100%;max-width:100%;min-width:0;min-height:42px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit;font-size:14px;font-weight:500}
+.app-shell .smart-transfer-form :is(input,select,button):focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.app-shell .smart-transfer-search{position:relative;display:flex;align-items:center}
+.app-shell .smart-transfer-search svg{position:absolute;left:10px;pointer-events:none}
+.app-shell .smart-transfer-search input{padding-left:34px}
+.app-shell .smart-transfer-empty{display:flex;flex-direction:column;align-items:center;gap:5px;padding:24px 12px;text-align:center;color:var(--muted)}
+.app-shell .smart-transfer-empty span{font-size:14px;font-weight:700;color:var(--ink)}
+.app-shell .smart-transfer-empty small{font-size:12px}
+.app-shell .smart-transfer-lines{display:grid;gap:10px;margin-top:12px}
+.app-shell .smart-transfer-line{min-width:0;padding:14px;border:1px solid var(--line);border-radius:11px;background:var(--paper)}
+.app-shell .smart-transfer-line-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.app-shell .smart-transfer-line-head>div{display:grid;gap:3px;min-width:0}
+.app-shell .smart-transfer-line-head strong{font-size:15px;overflow-wrap:anywhere}
+.app-shell .smart-transfer-line-head small{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.app-shell .smart-transfer-remove{display:inline-flex;flex:0 0 38px;align-items:center;justify-content:center;width:38px;min-width:38px;height:38px;padding:0}
+.app-shell .smart-transfer-stock{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:10px 0;font-size:12px;color:var(--muted)}
+.app-shell .smart-transfer-stock>span{display:inline-flex;gap:5px;align-items:center}
+.app-shell .smart-transfer-stock strong{color:var(--ink);font-size:13px}
+.app-shell .smart-transfer-line-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;align-items:end}
+.app-shell .smart-transfer-lots{display:grid;gap:9px;margin-top:12px;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--canvas)}
+.app-shell .smart-transfer-lot-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,150px) 38px;align-items:end;gap:9px;padding:8px 0;border-top:1px solid var(--line)}
+.app-shell .smart-transfer-lot-name{display:grid;gap:4px;min-width:0;align-self:center;overflow-wrap:anywhere}
+.app-shell .smart-transfer-lot-name strong{font-size:13px}
+.app-shell .smart-transfer-lot-name small{color:var(--muted);font-size:11px}
+.app-shell .smart-transfer-line-total{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;padding-top:10px;margin-top:10px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.app-shell .smart-transfer-line-total strong{font-variant-numeric:tabular-nums;color:var(--ink);font-size:13px}
+.app-shell .smart-transfer-form .stock-transfer-submit strong{overflow-wrap:anywhere}
+.app-shell .transfer-history-lot{display:block;margin-top:3px;overflow-wrap:anywhere;font-size:11px;color:var(--muted)}
+.app-shell .transfer-history-lot a{color:var(--brand);font-weight:650;text-decoration:none}
+@media(max-width:760px){
+ .app-shell .smart-transfer-form{padding:14px}
+ .app-shell .smart-transfer-form .stock-transfer-route fieldset{grid-template-columns:minmax(0,1fr)}
+ .app-shell .smart-transfer-form .stock-transfer-item-heading{flex-direction:row;align-items:start}
+ .app-shell .smart-transfer-picker:has(>label+label){grid-template-columns:minmax(0,1fr)}
+ .app-shell .smart-transfer-picker :is(input,select),.app-shell .smart-transfer-line :is(input,select){min-height:44px;font-size:16px}
+ .app-shell .smart-transfer-form .smart-transfer-remove{flex-basis:44px;width:44px;min-width:44px;height:44px;min-height:44px}
+ .app-shell .smart-transfer-line{padding:12px}
+ .app-shell .smart-transfer-line-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .app-shell .smart-transfer-line-fields>label:only-child{grid-column:1/-1}
+ .app-shell .smart-transfer-lot-row{grid-template-columns:minmax(0,1fr) 44px}
+ .app-shell .smart-transfer-lot-name{grid-column:1/-1}
+}
+@media(max-width:420px){
+ .app-shell .smart-transfer-line-fields{grid-template-columns:minmax(0,1fr)}
+}
