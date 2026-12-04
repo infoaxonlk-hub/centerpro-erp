@@ -105,10 +105,10 @@ end $$;
 create function public.create_stock_transfer_with_lots(
   p_request uuid,p_from_center uuid,p_from_location uuid,
   p_to_center uuid,p_to_location uuid,p_lines jsonb,p_note text default null
-) returns uuid language sql security invoker set search_path=public as $
+) returns uuid language sql security invoker set search_path=public as $$
   select public.create_stock_transfer(p_request,p_from_center,p_from_location,
     p_to_center,p_to_location,p_lines,p_note);
-$;
+$$;
 revoke all on function public.create_stock_transfer_with_lots(uuid,uuid,uuid,uuid,uuid,jsonb,text) from public,anon;
 grant execute on function public.create_stock_transfer_with_lots(uuid,uuid,uuid,uuid,uuid,jsonb,text) to authenticated;
 
