@@ -64,7 +64,6 @@ export const sections: NavSection[] = [
         children: [
           { href: "/dashboard/purchases/new", label: "New purchase" },
           { href: "/dashboard/purchases", label: "Purchase orders" },
-          { href: "/dashboard/purchases/lots", label: "Lot receipts", permission: "purchases" },
           { href: "/dashboard/purchases/products", label: "Products" },
           { href: "/dashboard/purchases/suppliers", label: "Suppliers" },
         ],
@@ -78,6 +77,7 @@ export const sections: NavSection[] = [
       },
       { href: "/dashboard/stock", label: "Inventory", centerUserOrStock: true, icon: Boxes, children: [
         { href: "/dashboard/stock", label: "Stock explorer", permission: "stock" },
+        { href: "/dashboard/stock/lots", label: "Lots & Traceability", permission: "stock" },
         { href: "/dashboard/stock/transfers", label: "Internal transfers", permission: "stock" },
         { href: "/dashboard/stock/adjustments", label: "Stock adjustment", permission: "stock_adjustment" },
         { href: "/dashboard/stock/movements", label: "Product movements", permission: "stock" },

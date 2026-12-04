@@ -12,14 +12,14 @@ const pos=load('lib/offline-pos.ts',{indexedDB,navigator:{onLine:true}});
  const callsToPage=[];
  const query={select(_columns,options){assert.equal(options.count,'exact');return this},eq(key,value){callsToPage.push(['eq',key,value]);return this},ilike(key,value){callsToPage.push(['ilike',key,value]);return this},order(){return this},async range(a,b){callsToPage.push(['range',a,b]);return{data:[],error:null,count:49}}};
  const React=require('react'),{renderToStaticMarkup}=require('react-dom/server');
- const Page=load('app/dashboard/purchases/lots/page.tsx',{require(id){
+ const Page=load('components/lot-receipt-list-page.tsx',{require(id){
   if(id==='@/lib/access')return{requirePermission:async permission=>{assert.equal(permission,'purchases');return{profile:{organization_id:'business'},supabase:{from:table=>{assert.equal(table,'purchase_lot_receipts');return query}}}}};
   if(id==='@/lib/purchase-lot-receipts')return load('lib/purchase-lot-receipts.ts');
   if(id==='@/components/purchase-lot-receipts')return{PurchaseLotReceipts:()=>null};
   if(id==='next/link')return{__esModule:true,default:({href,children,...props})=>React.createElement('a',{href,...props},children)};
   return require(id);
- }}).default;
- const html=renderToStaticMarkup(await Page({searchParams:Promise.resolve({search:'A_%',page:'2'})}));
+ }}).LotReceiptsPageContent;
+ const html=renderToStaticMarkup(await Page({baseHref:'/dashboard/stock/lots/receipts',searchParams:Promise.resolve({search:'A_%',page:'2'})}));
  assert.ok(html.includes('Page 2 of 3'));assert.ok(html.includes('Previous'));assert.ok(html.includes('Next'));assert.deepEqual(callsToPage,[['eq','organization_id','business'],['ilike','purchase_lots.lot_number','%A\\_\\%%'],['range',24,47]]);
  const choices=[{mode:'auto'},{mode:'number',number:'MANUAL'},{mode:'existing',lot_id:'existing-id',number:'EXISTING'}];
  const lines=choices.flatMap((lot_selection,index)=>[1,2].map(quantity=>({product_id:'p'+index,quality_id:'q'+index,location_id:'l',quantity,actual_price:[7.55,14,19][index],lot_selection})));

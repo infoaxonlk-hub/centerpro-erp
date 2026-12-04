@@ -48,6 +48,8 @@ const labels: Record<string, string> = {
 };
 
 function parentHref(pathname: string) {
+  if (pathname === "/dashboard/stock/lots/receipts") return "/dashboard/stock/lots";
+  if (pathname === "/dashboard/stock/lots") return "/dashboard/stock";
   if (pathname.startsWith("/dashboard/farm-services/")) return "/dashboard/farm-services";
   if (pathname.startsWith("/dashboard/manufacturing/")) return "/dashboard/manufacturing";
   if (pathname.startsWith("/dashboard/labor/sessions/")) return "/dashboard/labor/sessions";
@@ -63,6 +65,7 @@ function parentHref(pathname: string) {
 
 function currentTitle(parts: string[]) {
   const last = parts.at(-1) ?? "dashboard";
+  if (parts.includes("stock") && parts.includes("lots")) return last==="receipts"?"Lot receipts":"Lots & Traceability";
   if(parts.includes('farm-services'))return last==='new'?'New Bill':last==='accounts'?'Customer Accounts':last==='seasons'?'Seasons':last==='products'?'Service Products':last==='farm-services'?'Services':'Service Bill';
   if (parts.includes("manufacturing") && parts.includes("orders")) return last==="new"?"New production order":"Production order";
   if (last === "new") return parts.includes("sales") ? "New Sale" : "New Purchase";
