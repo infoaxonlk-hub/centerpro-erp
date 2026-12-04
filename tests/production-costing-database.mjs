@@ -249,12 +249,29 @@ assert.equal(await transferBalance(loc2,oldLot),3);
 assert.equal(await transferBalance(loc2,newLot),9);
 assert.equal(await value(),beforeManualValue);
 
+// Exhausted lot identity remains traceable even for inventory-only users.
+const exhaustedProduct=await product('EXHAUSTED_TRACE');
+await buy(exhaustedProduct,2,11,'EXHAUSTED-TRACE');
+const exhaustedLot=await lot('EXHAUSTED-TRACE');
+await sell(exhaustedProduct,2,20);
+assert.equal((await db.query('select * from stock_lot_valuations() where lot_id=$1',[exhaustedLot])).rows.length,0);
+assert.equal((await db.query('select lot_number from inventory_lot_metadata() where lot_id=$1',[exhaustedLot])).rows[0].lot_number,'EXHAUSTED-TRACE');
+await db.exec('reset role');
+const savedPermissions=(await db.query('select permissions from profiles where id=$1',[admin])).rows[0].permissions;
+await db.query("update profiles set permissions=array['dashboard','stock'] where id=$1",[admin]);
+await db.exec('set role authenticated');
+assert.equal((await db.query('select lot_number from inventory_lot_metadata() where lot_id=$1',[exhaustedLot])).rows[0].lot_number,'EXHAUSTED-TRACE');
+await db.exec('reset role');
+await db.query('update profiles set permissions=$2::text[] where id=$1',[admin,savedPermissions]);
+await db.exec('set role authenticated');
+
 // P&L permissions and center scoping are checked inside the database RPC.
 await assert.rejects(()=>db.query("select profit_loss_report('2020-01-01','2099-12-31',$1)",[randomUUID()]),/Center access/);
 await assert.rejects(()=>db.query('update manufacturing_cost_entries set amount=0 where order_id=$1',[order]),/permission denied|immutable/);
 await db.exec('reset role');await assert.rejects(()=>db.query('update manufacturing_order_outputs set line_cost=0 where order_id=$1',[order]),/immutable/);
 assert.equal((await db.query('select m.id from stock_movements m join stock_lot_allocations a on a.movement_id=m.id group by m.id having abs(sum(a.inventory_value))<>m.inventory_value')).rows.length,0);
 await db.query("select set_config('test.user',$1,false)",[outsider]);await db.exec('set role authenticated');assert.equal((await db.query('select * from manufacturing_cost_entries')).rows.length,0);assert.equal((await report()).revenue,0);
+assert.equal((await db.query('select * from inventory_lot_metadata()')).rows.length,0);
 await db.exec('reset role');await db.query("select set_config('test.user','',false)");
 await db.query("update profiles set permissions=array['dashboard'],role='center_user' where id=$1",[outsider]);await db.query("select set_config('test.user',$1,false)",[outsider]);await db.exec('set role authenticated');
 await assert.rejects(()=>report(),/access|permission/i);
