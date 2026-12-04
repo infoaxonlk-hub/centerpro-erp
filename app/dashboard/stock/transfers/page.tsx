@@ -7,6 +7,7 @@ import {Boxes} from "lucide-react";
 import {requirePermission} from "@/lib/access";
 import {StockTransferForm,type TransferBalance,type TransferCenter,type TransferLotBalance} from "./transfer-form";
 import "../stock-chart.css";
+import "./lot-selection.css";
 
 type Rel<T>=T|T[]|null;
 const one=<T,>(value:Rel<T>)=>Array.isArray(value)?value[0]??null:value;
