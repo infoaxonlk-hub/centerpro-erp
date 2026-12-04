@@ -134,3 +134,29 @@
 .manufacturing-page .manufacturing-compact-actions a span{min-width:0;overflow-wrap:anywhere}
 @media(max-width:760px){.manufacturing-page .manufacturing-compact-actions{width:100%;grid-template-columns:repeat(3,minmax(0,1fr))}.manufacturing-page .manufacturing-compact-actions:is(.manufacturing-actions,.manufacturing-quick-actions) a{padding:6px 4px;font-size:11px;gap:4px}}
 @media(max-width:380px){.manufacturing-page .manufacturing-compact-actions:is(.manufacturing-actions,.manufacturing-quick-actions) a{flex-direction:column;gap:3px;padding:5px 3px}}
+
+/* Posted manufacturing output lots: compact product-first records. */
+.app-shell .manufacturing-page .produced-lots-panel{min-width:0;padding:18px}
+.app-shell .produced-lots-panel h2{margin:0;font-size:18px;line-height:1.4}
+.app-shell .produced-lots-panel .produced-lots-description{margin:5px 0 14px;font-size:12px;color:var(--muted);line-height:1.5}
+.app-shell .produced-lots-list{display:grid;gap:0;min-width:0}
+.app-shell .produced-lot-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(95px,auto) 40px;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line);min-width:0}
+.app-shell .produced-lot-identity,.app-shell .produced-lot-quantity{display:grid;gap:4px;min-width:0}
+.app-shell .produced-lot-identity strong{font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.app-shell .produced-lot-identity small,.app-shell .produced-lot-quantity small{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.app-shell .produced-lot-quantity{text-align:right}
+.app-shell .produced-lot-quantity strong{font-size:14px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.app-shell .produced-lot-row a.produced-lot-link{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;min-width:40px;padding:0;border:1px solid var(--line);border-radius:8px;color:var(--brand);background:var(--paper);text-decoration:none}
+.app-shell .produced-lot-row a.produced-lot-link:hover{background:var(--canvas)}
+.app-shell .produced-lot-row a.produced-lot-link:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+@media(max-width:760px){
+ .app-shell .manufacturing-page .produced-lots-panel{padding:13px}
+ .app-shell .produced-lots-panel h2{font-size:16px}
+ .app-shell .produced-lot-row{grid-template-columns:minmax(0,1fr) minmax(58px,auto) 44px;gap:8px}
+ .app-shell .produced-lot-row a.produced-lot-link{width:44px;height:44px;min-width:44px}
+}
+@media(max-width:360px){
+ .app-shell .produced-lot-row{grid-template-columns:minmax(0,1fr) 44px}
+ .app-shell .produced-lot-quantity{grid-row:2;grid-column:1;text-align:left}
+ .app-shell .produced-lot-link{grid-column:2;grid-row:1 / span 2}
+}
