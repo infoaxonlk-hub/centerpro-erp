@@ -59,3 +59,11 @@
  .app-shell .lot-workspace .lot-summary{gap:12px;padding:14px}
  .app-shell .lot-workspace .lot-summary strong{font-size:18px}
 }
+
+.app-shell .lot-workspace .lot-heading-actions > a{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.app-shell .lot-workspace .lot-heading-actions svg{flex-shrink:0}
+@media(max-width:760px){
+ .app-shell .lot-workspace .lot-heading-actions{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:flex-start;width:auto;gap:8px}
+ .app-shell .lot-workspace .lot-heading-actions>a{flex:0 0 44px;width:44px;min-width:44px;max-width:44px;height:44px;min-height:44px;padding:0;gap:0}
+ .app-shell .lot-workspace .lot-heading-actions .lot-action-label{display:none}
+}
