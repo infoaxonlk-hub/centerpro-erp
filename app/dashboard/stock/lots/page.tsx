@@ -19,7 +19,7 @@ type Allocation = {
 type Lot = {
   id:string; number:string; product:string; quality:string; unit:string;
   quantity:number; value:number; origin:string; createdAt:string;
-  locations:Map<string,{name:string;quantity:number;value:number}>;
+  locations:Map<string,{name:string;centerId:string;centerName:string;quantity:number;value:number}>;
 };
 const qty = (n:number) => n.toLocaleString("en-LK",{maximumFractionDigits:3});
 const money = (n:number) => moneyFormatter.format(n);
@@ -31,7 +31,7 @@ const labels:Record<string,string> = {
 };
 const columns = "id,lot_id,quantity,inventory_value,stock_movements!inner(id,center_id,location_id,product_id,quality_id,movement_type,reference_type,reference_id,created_at,centers(name),locations(name),products(name,unit_of_measure),product_qualities(name))";
 
-export default async function InventoryLotsPage({searchParams}:{searchParams:Promise<{q?:string;lot?:string;status?:string;page?:string}>}){
+export default async function InventoryLotsPage({searchParams}:{searchParams:Promise<{q?:string;lot?:string;status?:string;page?:string;center?:string;location?:string;origin?:string;from?:string;to?:string;kind?:string}>}){
   const {supabase:s,profile,business}=await requirePermission("stock","inventory");
   const financial=profile.permissions.includes("payment_reports");
   const canPurchase=profile.permissions.includes("purchases")&&business.enabledModules.includes("purchases");
@@ -43,6 +43,13 @@ export default async function InventoryLotsPage({searchParams}:{searchParams:Pro
   const status=params.status==="available"||params.status==="consumed"?params.status:"all";
   const page=Math.max(1,Math.min(100000,Number.parseInt(String(params.page??"1"),10)||1));
   const pageSize=30;
+  const centerFilter=typeof params.center==="string"?params.center:"";
+  const locationFilter=typeof params.location==="string"?params.location:"";
+  const originFilter=typeof params.origin==="string"?params.origin:"";
+  const date=(value:unknown)=>typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value+"T00:00:00+05:30"))?value:"";
+  const from=date(params.from),to=date(params.to);
+  const kind=typeof params.kind==="string"&&Object.prototype.hasOwnProperty.call(labels,params.kind)?params.kind:"";
+
   // User-scoped client and existing RLS are authoritative for center and tenant access.
   // No service role, writes, or reconstruction from receipt quantities.
   const allocations:Allocation[]=[];
@@ -75,7 +82,7 @@ export default async function InventoryLotsPage({searchParams}:{searchParams:Pro
       origin:meta?.origin??"Unknown",createdAt:meta?.createdAt??m.created_at,locations:new Map(),
     };
     const location=lot.locations.get(m.location_id)??{
-      name:[one(m.centers)?.name,one(m.locations)?.name].filter(Boolean).join(" / "),
+      name:[one(m.centers)?.name,one(m.locations)?.name].filter(Boolean).join(" / "),centerId:m.center_id,centerName:one(m.centers)?.name??"",
       quantity:0,value:0,
     };
     location.quantity+=Number(a.quantity);location.value+=Number(a.inventory_value);
@@ -132,20 +139,38 @@ export default async function InventoryLotsPage({searchParams}:{searchParams:Pro
           return <tr key={a.id}><td data-label="Direction">{Number(a.quantity)<0?"Input":"Output"}</td><td data-label="Product">{p?.name}</td><td data-label="Lot" className="cp-record-primary">{a.lot_id?<Link href={back+"?lot="+encodeURIComponent(a.lot_id)}>{metadata.get(a.lot_id)?.number??a.lot_id}{a.lot_id===selected?" (current)":""}</Link>:"Unassigned / Legacy"}</td><td data-label="Location">{one(m.locations)?.name}</td><td data-label="Quantity" className="number">{qty(Math.abs(Number(a.quantity)))} {p?.unit_of_measure}</td></tr>;
         })}</tbody></table></div>)}
       </section>}
-      <section className="panel table-panel cp-responsive-table"><h2>Transaction history</h2><p>Signed allocations from posted stock movements; a transfer has an outbound and inbound entry.</p><table><thead><tr><th>Date</th><th>Operation</th><th>Location</th><th>Reference</th><th className="number">Quantity</th>{financial&&<th className="number">Stock value</th>}</tr></thead><tbody>{rows.map(a=>{
+      <section className="panel table-panel cp-responsive-table"><h2>Transaction history</h2><p>Signed allocations from posted stock movements; a transfer has an outbound and inbound entry.</p><form method="get" className="panel cp-filter-panel"><input type="hidden" name="lot" value={selected}/><label>Transaction type<select name="kind" defaultValue={kind}><option value="">All transactions</option>{Object.entries(labels).filter(([key])=>rows.some(a=>one(a.stock_movements)?.reference_type===key)).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label><button className="primary">Apply</button><Link className="ghost" href={back+"?lot="+selected}>Clear</Link></form><table><thead><tr><th>Date</th><th>Operation</th><th>Location</th><th>Reference</th><th className="number">Quantity</th>{financial&&<th className="number">Stock value</th>}</tr></thead><tbody>{rows.filter(a=>!kind||one(a.stock_movements)?.reference_type===kind).map(a=>{
         const m=one(a.stock_movements);if(!m)return null;
         return <tr key={a.id}><td data-label="Date">{new Date(m.created_at).toLocaleString("en-GB",{timeZone:"Asia/Colombo"})}</td><td data-label="Operation" className="cp-record-primary">{labels[m.reference_type]??m.reference_type} · {m.movement_type.replaceAll("_"," ")}</td><td data-label="Location">{one(m.locations)?.name}</td><td data-label="Reference">{documents.has(m.reference_id)?<Link href={documents.get(m.reference_id)!.href}>{documents.get(m.reference_id)!.label}</Link>:m.reference_id}</td><td data-label="Quantity" className="number">{qty(Number(a.quantity))} {lot.unit}</td>{financial&&<td data-label="Stock value" className="number">{money(Number(a.inventory_value))}</td>}</tr>;
       })}</tbody></table></section>
     </>;
   }
   const term=q.toLowerCase();
-  const filtered=[...lots.values()].filter(l=>(!term||[l.number,l.product,l.quality].some(x=>x.toLowerCase().includes(term)))&&(status==="all"||(status==="available"?l.quantity>0.000001:Math.abs(l.quantity)<0.000001))).sort((a,b)=>a.number.localeCompare(b.number));
-  const href=(p:number)=>back+"?"+new URLSearchParams({q,status,page:String(p)}).toString();
+  const centerOptions=new Map<string,string>(),locationOptions=new Map<string,string>(),originOptions=new Set<string>();
+  for(const l of lots.values()){
+    originOptions.add(l.origin);
+    for(const [id,loc] of l.locations){centerOptions.set(loc.centerId,loc.centerName);if(!centerFilter||loc.centerId===centerFilter)locationOptions.set(id,loc.name);}
+  }
+  const filtered=[...lots.values()].filter(l=>{
+    if(term&&![l.number,l.product,l.quality].some(x=>x.toLowerCase().includes(term)))return false;
+    if(originFilter&&l.origin!==originFilter)return false;
+    const created=Date.parse(l.createdAt);
+    if(from&&created<Date.parse(from+"T00:00:00+05:30"))return false;
+    if(to&&created>Date.parse(to+"T23:59:59.999+05:30"))return false;
+    const scoped=[...l.locations.entries()].filter(([id,loc])=>(!centerFilter||loc.centerId===centerFilter)&&(!locationFilter||id===locationFilter));
+    if(!scoped.length)return false;
+    const quantity=scoped.reduce((sum,[,loc])=>sum+loc.quantity,0);
+    return status==="all"||(status==="available"?quantity>0.000001:Math.abs(quantity)<0.000001);
+  }).map(l=>{
+    const scoped=[...l.locations.entries()].filter(([id,loc])=>(!centerFilter||loc.centerId===centerFilter)&&(!locationFilter||id===locationFilter));
+    return {...l,quantity:scoped.reduce((sum,[,loc])=>sum+loc.quantity,0),value:scoped.reduce((sum,[,loc])=>sum+loc.value,0)};
+  }).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)||a.number.localeCompare(b.number));
+  const href=(p:number)=>back+"?"+new URLSearchParams({q,status,center:centerFilter,location:locationFilter,origin:originFilter,from,to,page:String(p)}).toString();
   return <>
     <div className="page-heading"><div><span className="eyebrow dark">INVENTORY</span><h1>Lots &amp; Traceability</h1><p>Review tracked lot balances and posted stock movements in accessible locations.</p></div><div>{canPurchase&&<Link className="ghost" href="/dashboard/stock/lots/receipts">Lot receipts</Link>} <Link className="ghost" href="/dashboard/stock">Stock explorer</Link></div></div>
-    <form method="get" className="panel cp-filter-panel"><label>Search lot or product<input name="q" defaultValue={q} placeholder="Lot number or product" maxLength={100}/></label><label>Status<select name="status" defaultValue={status}><option value="all">All lots</option><option value="available">Available</option><option value="consumed">Zero balance</option></select></label><button className="primary">Apply filters</button><Link className="ghost" href={back}>Clear</Link></form>
-    <section className="panel table-panel cp-responsive-table"><h2>Tracked lots</h2><p>{filtered.length} lots · Balances are scoped to accessible locations. Unassigned stock is not a numbered lot.</p>
-      <table><thead><tr><th>Lot number</th><th>Product</th><th>Quality</th><th className="number">On hand</th>{financial&&<th className="number">Stock value</th>}</tr></thead><tbody>{filtered.slice((page-1)*pageSize,page*pageSize).map(l=><tr key={l.id}><td data-label="Lot" className="cp-record-primary"><Link href={back+"?lot="+encodeURIComponent(l.id)}><strong>{l.number}</strong></Link></td><td data-label="Product">{l.product}</td><td data-label="Quality">{l.quality}</td><td data-label="On hand" className="number">{qty(l.quantity)} {l.unit}</td>{financial&&<td data-label="Stock value" className="number">{money(l.value)}</td>}</tr>)}{!filtered.length&&<tr><td colSpan={financial?5:4} className="table-empty">No matching lots.</td></tr>}</tbody></table>
+    <form method="get" className="panel cp-filter-panel"><label>Search lot or product<input name="q" defaultValue={q} placeholder="Lot number or product" maxLength={100}/></label><label>Status<select name="status" defaultValue={status}><option value="all">All lots</option><option value="available">Available</option><option value="consumed">Zero balance</option></select></label><label>Center<select name="center" defaultValue={centerFilter}><option value="">All centers</option>{[...centerOptions.entries()].map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label><label>Location<select name="location" defaultValue={locationFilter}><option value="">All locations</option>{[...locationOptions.entries()].map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label><label>Origin<select name="origin" defaultValue={originFilter}><option value="">All origins</option>{[...originOptions].sort().map(origin=><option key={origin} value={origin}>{origin.replaceAll("_"," ")}</option>)}</select></label><label>Created from<input type="date" name="from" defaultValue={from}/></label><label>Created to<input type="date" name="to" defaultValue={to}/></label><button className="primary">Apply filters</button><Link className="ghost" href={back}>Clear</Link></form>
+    <section className="panel table-panel cp-responsive-table"><h2>Tracked lots</h2><p>{filtered.length} lots · Balances reflect the selected accessible locations. Unassigned stock is not a numbered lot.</p>
+      <table><thead><tr><th>Lot number</th><th>Product</th><th>Quality</th><th>Origin</th><th>Created</th><th className="number">On hand</th>{financial&&<th className="number">Stock value</th>}</tr></thead><tbody>{filtered.slice((page-1)*pageSize,page*pageSize).map(l=><tr key={l.id}><td data-label="Lot" className="cp-record-primary"><Link href={back+"?lot="+encodeURIComponent(l.id)}><strong>{l.number}</strong></Link></td><td data-label="Product">{l.product}</td><td data-label="Quality">{l.quality}</td><td data-label="Origin">{l.origin.replaceAll("_"," ")}</td><td data-label="Created">{new Date(l.createdAt).toLocaleDateString("en-GB",{timeZone:"Asia/Colombo"})}</td><td data-label="On hand" className="number">{qty(l.quantity)} {l.unit}</td>{financial&&<td data-label="Stock value" className="number">{money(l.value)}</td>}</tr>)}{!filtered.length&&<tr><td colSpan={financial?7:6} className="table-empty">No matching lots.</td></tr>}</tbody></table>
       <nav className="lot-receipt-pagination" aria-label="Lot pages">{page>1&&<Link className="ghost" href={href(page-1)}>Previous</Link>}{page*pageSize<filtered.length&&<Link className="ghost" href={href(page+1)}>Next</Link>}</nav>
     </section>
   </>;
