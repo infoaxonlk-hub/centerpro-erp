@@ -41,6 +41,15 @@ export function routeLocked(href: string, enabled: readonly string[]): boolean {
   const key = moduleForPath(href);
   return !!key && !moduleEnabled(key, enabled);
 }
+export function normalizeHiddenModules(hidden: readonly string[], enabled: readonly string[]): BusinessModuleKey[] {
+  return moduleKeys.filter(key => key !== "dashboard" && hidden.includes(key) && !moduleEnabled(key, enabled));
+}
+export function routeHidden(href: string, enabled: readonly string[], hidden: readonly string[]): boolean {
+  const key = moduleForPath(href);
+  if (!key || moduleEnabled(key, enabled)) return false;
+  const definition = businessModules.find(m => m.key === key);
+  return hidden.includes(key) || (!!definition && "parent" in definition && routeHidden(businessModules.find(m=>m.key===definition.parent)!.href, enabled, hidden));
+}
 export function restrictedHref(href: string): string {
   return "/dashboard/restricted?module=" + encodeURIComponent(moduleForPath(href) ?? "dashboard");
 }
@@ -53,7 +62,7 @@ export function normalizeModules(selected: readonly string[]): BusinessModuleKey
 }
 export type BusinessAccess = {
   organizationId: string; businessName: string; businessStatus: string;
-  operational: boolean; reason: string | null; enabledModules: BusinessModuleKey[];
+  operational: boolean; reason: string | null; enabledModules: BusinessModuleKey[]; hiddenModules?: BusinessModuleKey[];
   userPermissions?: string[]; userRole?: string;
   subscription: { plan: string; status: string; starts_on: string; expires_on: string | null; trial_ends_on: string | null };
 };

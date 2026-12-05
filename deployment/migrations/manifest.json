@@ -356,6 +356,11 @@
       "file_name": "076_inventory_lot_metadata.sql",
       "sha256": "886f80b742827dcb5f8a4ff6f359a29f7358f040a0c715eeee3ff67aa7b56a2e",
       "kind": "migration"
+    },
+    {
+      "file_name": "077_business_module_visibility.sql",
+      "sha256": "b1338d56813390a1f5420ca8bbce3f5c4b0f821325e39b88df2ad67fc2ee1d8f",
+      "kind": "migration"
     }
   ]
 }

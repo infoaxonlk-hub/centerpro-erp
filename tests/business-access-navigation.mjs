@@ -50,6 +50,20 @@ assert.match(nested,/Internal transfers/);assert.match(nested,/restricted\?modul
 assert.equal(canSeeNavigation({href:"/dashboard/sales",permission:"sales"},["dashboard"],true,["dashboard","sales"]),false);
 assert.equal(canSeeNavigation({href:"/dashboard/sales",permission:"sales"},["dashboard"],true,["dashboard"]),true);
 console.log("PASS nested modules remain locked; enabled modules still require existing user permissions");
+for(const currentMode of ["cards","apps","list"]){
+ mode=currentMode;group=null;stateIndex=0;pathname="/dashboard";
+ const props={permissions:["dashboard"],isAdmin:true,enabledModules:["dashboard"],hiddenModules:["sales","inventory"],companyName:"Test business"};
+ const html=renderToStaticMarkup(React.createElement(AppearanceShell,props,React.createElement(SidebarNavigation,props)));
+ assert.doesNotMatch(html,/restricted\?module=sales/);
+ assert.doesNotMatch(html,/restricted\?module=inventory/);
+ assert.doesNotMatch(html,/restricted\?module=manufacturing/);
+ assert.match(html,/restricted\?module=purchases/);
+}
+assert.equal(registry.routeHidden("/dashboard/sales",["dashboard","sales"],["sales"]),false);
+assert.equal(registry.routeHidden("/dashboard/stock/transfers",["dashboard"],["inventory"]),true);
+assert.equal(registry.routeLocked("/dashboard/sales",["dashboard"]),true);
+assert.equal(registry.normalizeHiddenModules(["dashboard","sales","inventory"],["dashboard","sales"]).join(","),"inventory");
+console.log("PASS hidden modules, inherited visibility, and unchanged route authorization");
 for(const item of registry.businessModules){
  assert.equal(registry.moduleForPath(item.href),item.key);
  if("parent" in item)assert.equal(registry.moduleEnabled(item.key,["dashboard",item.key]),false);
