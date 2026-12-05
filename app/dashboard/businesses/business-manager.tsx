@@ -4,11 +4,11 @@ import Link from "next/link";
 import { Building2, MoreHorizontal, Plus, Search, X } from "lucide-react";
 import { ModuleAccessChecklist } from "@/components/module-access-checklist";
 import { BusinessAdminAccess } from "@/components/business-admin-access";
-import type { BusinessModuleKey } from "@/lib/business-modules";
+import { normalizeHiddenModules, type BusinessModuleKey } from "@/lib/business-modules";
 import type { BusinessRecord, Subscription, SubscriptionHistory } from "@/lib/business-types";
-type Draft = {details:{name:string;status:"active"|"suspended";address:string;phone:string;email:string};subscription:Subscription;modules:BusinessModuleKey[];adminName:string;adminEmail:string;password:string};
+type Draft = {details:{name:string;status:"active"|"suspended";address:string;phone:string;email:string};subscription:Subscription;modules:BusinessModuleKey[];hiddenModules:BusinessModuleKey[];adminName:string;adminEmail:string;password:string};
 const today = () => new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Colombo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-const emptyDraft=():Draft=>({details:{name:"",status:"active",address:"",phone:"",email:""},subscription:{plan:"Custom",status:"active",starts_on:today(),expires_on:null,trial_ends_on:null,admin_notes:""},modules:["dashboard"],adminName:"",adminEmail:"",password:""});
+const emptyDraft=():Draft=>({details:{name:"",status:"active",address:"",phone:"",email:""},subscription:{plan:"Custom",status:"active",starts_on:today(),expires_on:null,trial_ends_on:null,admin_notes:""},modules:["dashboard"],hiddenModules:[],adminName:"",adminEmail:"",password:""});
 const formatDate=(date:string|null)=>date?new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Colombo"}).format(new Date(date.length===10?date+"T00:00:00+05:30":date)):"No expiry";
 async function jsonRequest(url:string,options?:RequestInit) {
  const response=await fetch(url,{cache:"no-store",...options});
@@ -30,7 +30,7 @@ export function BusinessManager({actorId,ownOrganizationId}:{actorId?:string;own
      const current:BusinessRecord=result.business;
      setBusinesses(old=>old.map(item=>item.id===current.id?current:item));
      setDraft({details:{name:current.name,status:current.business_status==="active"?"active":"suspended",address:current.receipt_address??"",phone:current.receipt_phone??"",email:current.receipt_email??""},subscription:current.business_subscriptions??emptyDraft().subscription,
-       modules:current.business_module_entitlements.filter(m=>m.enabled).map(m=>m.module_key),adminName:"",adminEmail:"",password:""});
+       modules:current.business_module_entitlements.filter(m=>m.enabled).map(m=>m.module_key),hiddenModules:current.business_module_entitlements.filter(m=>!m.enabled&&m.hidden).map(m=>m.module_key),adminName:"",adminEmail:"",password:""});
      setHistory(result.history??[]);setEditor({id:current.id,tab,readOnly});
    } catch(error){setError(error instanceof Error?error.message:"Unable to open business.");}finally{setBusy(false);}
  }
@@ -40,12 +40,12 @@ export function BusinessManager({actorId,ownOrganizationId}:{actorId?:string;own
    setBusy(true);setError("");setSuccess("");
    try {
      const result=await jsonRequest("/api/admin/businesses"+(editor.id?"/"+editor.id:""),{method:editor.id?"PATCH":"POST",headers:{"Content-Type":"application/json"},
-       body:JSON.stringify(editor.id?{details:draft.details,subscription:draft.subscription,modules:draft.modules}:draft)});
+       body:JSON.stringify(editor.id?{details:draft.details,subscription:draft.subscription,modules:draft.modules,hiddenModules:draft.hiddenModules}:draft)});
      setSuccess(editor.id?"Business configuration saved. Use Administrator access to grant any missing user permissions.":"Business and administrator created. Share the sign-in email and password securely.");
      if(editor.id&&editor.tab==="modules"&&result.business){
        const current:BusinessRecord=result.business;
        setBusinesses(old=>old.map(item=>item.id===current.id?current:item));
-       setDraft(old=>({...old,modules:current.business_module_entitlements.filter(m=>m.enabled).map(m=>m.module_key)}));
+       setDraft(old=>({...old,modules:current.business_module_entitlements.filter(m=>m.enabled).map(m=>m.module_key),hiddenModules:current.business_module_entitlements.filter(m=>!m.enabled&&m.hidden).map(m=>m.module_key)}));
        setEditor({...editor,tab:"activity"});
      }else{setEditor(null);setDraft(emptyDraft());}
      await refresh();
@@ -60,7 +60,7 @@ export function BusinessManager({actorId,ownOrganizationId}:{actorId?:string;own
      const {business:current}=await jsonRequest("/api/admin/businesses/"+business.id) as {business:BusinessRecord};
      await jsonRequest("/api/admin/businesses/"+business.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({
        details:{name:current.name,status,address:current.receipt_address??"",phone:current.receipt_phone??"",email:current.receipt_email??""},
-       subscription:current.business_subscriptions,modules:current.business_module_entitlements.filter(m=>m.enabled).map(m=>m.module_key),
+       subscription:current.business_subscriptions,modules:current.business_module_entitlements.filter(m=>m.enabled).map(m=>m.module_key),hiddenModules:current.business_module_entitlements.filter(m=>!m.enabled&&m.hidden).map(m=>m.module_key),
      })});
      setSuccess(status==="active"?"Business reactivated. Subscription and module rules still apply.":"Business suspended.");await refresh();
    }catch(error){setError(error instanceof Error?error.message:"Unable to change business status.");}finally{setBusy(false);}
@@ -153,7 +153,7 @@ export function BusinessManager({actorId,ownOrganizationId}:{actorId?:string;own
      <label>Admin notes<textarea maxLength={4000} rows={4} value={draft.subscription.admin_notes} onChange={e=>updateSubscription({admin_notes:e.target.value})}/></label></div>
      <button className="ghost" type="button" onClick={()=>updateSubscription({status:"active",starts_on:today(),expires_on:null,trial_ends_on:null})}>Renew without expiry</button>
      <p>To renew for a fixed period, set status to active and choose the new expiration date.</p></div>
-    <div hidden={editor.tab!=="modules"}><ModuleAccessChecklist value={draft.modules} onChange={modules=>setDraft({...draft,modules})} disabled={busy||editor.readOnly}/>
+    <div hidden={editor.tab!=="modules"}><ModuleAccessChecklist value={draft.modules} hiddenModules={draft.hiddenModules} onChange={modules=>setDraft(old=>({...old,modules,hiddenModules:normalizeHiddenModules(old.hiddenModules,modules)}))} onHiddenChange={hiddenModules=>setDraft(old=>({...old,hiddenModules:normalizeHiddenModules(hiddenModules,old.modules)}))} disabled={busy||editor.readOnly}/>
      {editor.id&&<p>Existing administrators also need matching user permissions. Save module changes, then <button type="button" className="ghost" onClick={()=>setEditor({...editor,tab:"activity"})}>Manage administrator access</button>.</p>}</div>
    </fieldset>
    <div hidden={editor.tab!=="activity"}>

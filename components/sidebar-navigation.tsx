@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { moduleKeys, routeLocked, restrictedHref } from "@/lib/business-modules";
+import { moduleKeys, routeLocked, routeHidden, restrictedHref } from "@/lib/business-modules";
 import { OfflinePosLink } from "@/components/offline-pos-link";
 import { usePathname } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
@@ -140,7 +140,8 @@ export const sections: NavSection[] = [
   },
 ];
 
-export function canSeeNavigation(item: {href?:string;permission?:string;permissionsAny?:string[];adminOnly?:boolean;centerUserOrStock?:boolean}, permissions:string[], isAdmin:boolean, enabledModules:readonly string[]=moduleKeys) {
+export function canSeeNavigation(item: {href?:string;permission?:string;permissionsAny?:string[];adminOnly?:boolean;centerUserOrStock?:boolean}, permissions:string[], isAdmin:boolean, enabledModules:readonly string[]=moduleKeys, hiddenModules:readonly string[]=[]) {
+  if (item.href && routeHidden(item.href,enabledModules,hiddenModules)) return false;
   if (item.href && routeLocked(item.href,enabledModules)) return true;
   return (!item.adminOnly || isAdmin) && (item.centerUserOrStock ? (!isAdmin || permissions.includes("stock")) : item.permissionsAny ? item.permissionsAny.some(p=>permissions.includes(p)) : !item.permission || permissions.includes(item.permission));
 }
@@ -148,9 +149,9 @@ export function activeNavigation(pathname:string, items:NavItem[]) {
   return items.filter(item=>item.href!=="/dashboard" && (pathname===item.href || pathname.startsWith(item.href+"/") || item.children?.some(c=>pathname===c.href || pathname.startsWith(c.href+"/")))).sort((a,b)=>b.href.length-a.href.length)[0];
 }
 
-export function SidebarNavigation({ permissions, isAdmin, isSuperAdmin = false, enabledModules = moduleKeys }: { permissions: string[]; isAdmin: boolean; isSuperAdmin?: boolean; enabledModules?: readonly string[] }) {
+export function SidebarNavigation({ permissions, isAdmin, isSuperAdmin = false, enabledModules = moduleKeys, hiddenModules = [] }: { permissions: string[]; isAdmin: boolean; isSuperAdmin?: boolean; enabledModules?: readonly string[]; hiddenModules?: readonly string[] }) {
   const pathname = usePathname();
-  const canSee = (item: NavItem) => canSeeNavigation(item, permissions, isAdmin, enabledModules);
+  const canSee = (item: NavItem) => canSeeNavigation(item, permissions, isAdmin, enabledModules, hiddenModules);
   const activeItem = activeNavigation(pathname, sections.flatMap(s=>s.items).filter(canSee));
 
   return (
@@ -174,7 +175,7 @@ export function SidebarNavigation({ permissions, isAdmin, isSuperAdmin = false, 
                   </Link>
                   {item.children && active && (
                     <div className="nav-submenu">
-                      {item.children.filter(child=>canSeeNavigation(child,permissions,isAdmin,enabledModules)).map((child) => {
+                      {item.children.filter(child=>canSeeNavigation(child,permissions,isAdmin,enabledModules,hiddenModules)).map((child) => {
                         const childActive = pathname === child.href;
                         const content = <><span className="nav-sub-dot" /><span>{child.label}</span>{routeLocked(child.href,enabledModules)&&<LockKeyhole size={14} aria-label="Module Access Restricted"/>}</>;
                         return !routeLocked(child.href,enabledModules)&&child.href.endsWith("/new")

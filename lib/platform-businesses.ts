@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { BusinessRecord } from "@/lib/business-types";
 import { AccessError } from "@/lib/business-access";
-import { moduleKeys, normalizeModules, permissionsForModules } from "@/lib/business-modules";
+import { moduleKeys, normalizeModules, normalizeHiddenModules, permissionsForModules } from "@/lib/business-modules";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(value => {
@@ -29,6 +29,7 @@ export const businessConfigurationSchema = z.object({
   details: businessDetailsSchema,
   subscription: subscriptionSchema,
   modules: z.array(z.enum(moduleKeys as [string, ...string[]])).max(moduleKeys.length).transform(normalizeModules),
+  hiddenModules: z.array(z.enum(moduleKeys as [string, ...string[]])).max(moduleKeys.length).optional(),
 });
 const modernCreateBusinessSchema = businessConfigurationSchema.extend({
   adminName: z.string().trim().min(2).max(120),
@@ -45,7 +46,7 @@ export const createBusinessSchema = z.preprocess(value => {
   return {
     details:{name:legacy.name,status:"active",address:"",phone:"",email:""},
     adminName:legacy.adminName,adminEmail:legacy.email,password:legacy.password,
-    modules:legacy.modules??["dashboard"],
+    modules:legacy.modules??["dashboard"], hiddenModules:legacy.hiddenModules,
     subscription:legacy.subscription??{plan:"Custom",status:"active",starts_on:today,expires_on:null,trial_ends_on:null,admin_notes:""},
   };
 },modernCreateBusinessSchema);
@@ -53,6 +54,15 @@ export type BusinessConfiguration = z.infer<typeof businessConfigurationSchema>;
 export function assertSavedBusinessModules(business:BusinessRecord,requested:readonly string[]){
   const saved=business.business_module_entitlements.filter(item=>item.enabled).map(item=>item.module_key).sort();
   if(saved.join(',')!==normalizeModules(requested).sort().join(','))throw new AccessError(409,'Module changes were not fully saved. Apply migration 059_platform_module_save_repair.sql, then save again.');
+}
+export function moduleVisibilityDetails(input: BusinessConfiguration) {
+  return input.hiddenModules === undefined ? input.details : {...input.details,hiddenModules:normalizeHiddenModules(input.hiddenModules,input.modules)};
+}
+export function assertSavedModuleVisibility(business:BusinessRecord,input:BusinessConfiguration) {
+  if(input.hiddenModules===undefined)return;
+  const saved=business.business_module_entitlements.filter(m=>!m.enabled&&m.hidden).map(m=>m.module_key).sort();
+  const requested=normalizeHiddenModules(input.hiddenModules,input.modules).sort();
+  if(saved.join(',')!==requested.join(','))throw new AccessError(409,'Module visibility changes were not fully saved.');
 }
 export function platformRpcError(code:string|undefined,action:string){
   const safeCode=code&&/^[A-Z0-9]{5,10}$/.test(code)?code:'unknown';
@@ -70,7 +80,7 @@ export function platformFailure(error: unknown): Response {
 export function provisionPermissions(modules: readonly string[]) {
   return permissionsForModules(modules);
 }
-export const businessSelect = "id,name,business_status,receipt_address,receipt_phone,receipt_email,created_at,updated_at,profiles(id,full_name,email,role,is_active,permissions),business_subscriptions(organization_id,plan,status,starts_on,expires_on,trial_ends_on,admin_notes,updated_at),business_module_entitlements(module_key,enabled)";
+export const businessSelect = "id,name,business_status,receipt_address,receipt_phone,receipt_email,created_at,updated_at,profiles(id,full_name,email,role,is_active,permissions),business_subscriptions(organization_id,plan,status,starts_on,expires_on,trial_ends_on,admin_notes,updated_at),business_module_entitlements(module_key,enabled,hidden)";
 export async function readPlatformBusiness(id: string) {
   const admin = createAdminClient();
   const { data, error } = await admin.from("organizations").select(businessSelect).eq("id", id).single();
