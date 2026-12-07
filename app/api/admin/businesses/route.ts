@@ -1,6 +1,6 @@
 import { requireSuperAdmin } from "@/lib/business-access";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { decorateBusiness, businessSelect, createBusinessSchema, platformFailure, provisionPermissions } from "@/lib/platform-businesses";
+import { decorateBusiness, businessSelect, createBusinessSchema, platformFailure, provisionPermissions, moduleVisibilityDetails } from "@/lib/platform-businesses";
 
 export async function GET() {
   try {
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
     }
     const { data: id, error } = await admin.rpc("platform_provision_business", {
       p_actor: user.id, p_admin: created.user.id, p_admin_name: input.adminName, p_admin_email: input.adminEmail,
-      p_permissions: provisionPermissions(input.modules), p_details: input.details,
+      p_permissions: provisionPermissions(input.modules), p_details: moduleVisibilityDetails(input),
       p_subscription: input.subscription, p_modules: input.modules,
     });
     if (error || !id) {

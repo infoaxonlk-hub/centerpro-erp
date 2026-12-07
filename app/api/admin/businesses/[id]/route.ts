@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { requireSuperAdmin, AccessError } from "@/lib/business-access";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { businessConfigurationSchema, platformFailure, readPlatformBusiness,assertSavedBusinessModules,platformRpcError } from "@/lib/platform-businesses";
+import { businessConfigurationSchema, platformFailure, readPlatformBusiness,assertSavedBusinessModules,platformRpcError,moduleVisibilityDetails,assertSavedModuleVisibility } from "@/lib/platform-businesses";
 type Context = { params: Promise<{ id: string }> };
 export async function GET(_request: Request, context: Context) {
   try {
@@ -22,7 +22,7 @@ export async function PATCH(request: Request, context: Context) {
     const input = businessConfigurationSchema.parse(await request.json());
     await readPlatformBusiness(id);
     const { error } = await createAdminClient().rpc("platform_save_business", {
-      p_actor: user.id, p_org: id, p_details: input.details,
+      p_actor: user.id, p_org: id, p_details: moduleVisibilityDetails(input),
       p_subscription: input.subscription, p_modules: input.modules,
     });
     if (error) {
@@ -31,6 +31,7 @@ export async function PATCH(request: Request, context: Context) {
     }
     const business=await readPlatformBusiness(id);
     assertSavedBusinessModules(business,input.modules);
+    assertSavedModuleVisibility(business,input);
     return Response.json({ ok: true,business },{headers:{"Cache-Control":"private, no-store"}});
   } catch (error) { return platformFailure(error); }
 }
