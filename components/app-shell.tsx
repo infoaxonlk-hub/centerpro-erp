@@ -1,5 +1,6 @@
 import "@/app/appearance.css";
 import Link from "next/link";
+import type { WorkspaceSettings } from "@/lib/workspace-settings";
 import { AppearanceShell } from "@/components/appearance-shell";
 import { ActionSubmit } from "@/components/action-submit";
 ﻿import { Building2, LogOut, ReceiptText } from "lucide-react";
@@ -9,10 +10,10 @@ import { SidebarNavigation } from "@/components/sidebar-navigation";
 import { ContextNavigation } from "@/components/context-navigation";
 import { CenterProLogo } from "@/components/centerpro-logo";
 
-export function AppShell({ children, companyName, name, role, permissions, notifications, isAdmin, assignedCenters, enabledModules, hiddenModules = [], demoNotice }: { children: React.ReactNode; companyName?: string; name: string; role: string; permissions: string[]; notifications: AdminNotification[]; isAdmin: boolean; assignedCenters: string[]; enabledModules: string[]; hiddenModules?: readonly string[]; demoNotice?: { endDate: string; message: string } | null }) {
+export function AppShell({ children, companyName, name, role, permissions, notifications, isAdmin, assignedCenters, enabledModules, hiddenModules = [], workspaceSettings, preferenceScope, demoNotice }: { children: React.ReactNode; companyName?: string; name: string; role: string; permissions: string[]; notifications: AdminNotification[]; isAdmin: boolean; assignedCenters: string[]; enabledModules: string[]; hiddenModules?: readonly string[]; workspaceSettings?:WorkspaceSettings|null; preferenceScope?:string; demoNotice?: { endDate: string; message: string } | null }) {
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Colombo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const daysLeft = demoNotice ? Math.round((Date.parse(`${demoNotice.endDate}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000) : 0;
-  return <AppearanceShell enabledModules={enabledModules} hiddenModules={hiddenModules} isSuperAdmin={role === "super_admin"} permissions={permissions} isAdmin={isAdmin} companyName={companyName} centerNames={assignedCenters}>
+  return <AppearanceShell workspaceSettings={workspaceSettings} preferenceScope={preferenceScope} enabledModules={enabledModules} hiddenModules={hiddenModules} isSuperAdmin={role === "super_admin"} permissions={permissions} isAdmin={isAdmin} companyName={companyName} centerNames={assignedCenters}>
     <aside className="sidebar">
       <div className="logo centerpro-sidebar-brand"><div className="centerpro-sidebar-logo"><CenterProLogo sizes="(max-width: 1050px) 44px, 184px"/></div><small>by InfoAxon</small></div>
       <SidebarNavigation enabledModules={enabledModules} hiddenModules={hiddenModules} permissions={permissions} isAdmin={isAdmin} isSuperAdmin={role === "super_admin"} />

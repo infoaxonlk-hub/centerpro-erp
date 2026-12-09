@@ -25,10 +25,20 @@ export const businessDetailsSchema = z.object({
   phone: z.string().trim().max(50).default(""),
   email: z.union([z.string().trim().email().max(254), z.literal("")]).default(""),
 });
+export const workspaceSettingsSchema=z.object({
+  businessType:z.enum(["general","rice_mill","retail","agro_services","water_treatment"]),
+  interfaceMode:z.enum(["simple","standard"]),
+  navigation:z.enum(["cards","apps","list"]),
+  theme:z.enum(["light","dark","system"]),
+  background:z.enum(["default","violet","ocean","sunset"]),
+  stockView:z.enum(["cards","table","chart","fsn"]),
+  allowCustomization:z.boolean(),
+}).strict();
 export const businessConfigurationSchema = z.object({
   details: businessDetailsSchema,
   subscription: subscriptionSchema,
   modules: z.array(z.enum(moduleKeys as [string, ...string[]])).max(moduleKeys.length).transform(normalizeModules),
+  workspaceSettings:workspaceSettingsSchema.nullable().optional(),
   hiddenModules: z.array(z.enum(moduleKeys as [string, ...string[]])).max(moduleKeys.length).optional(),
 });
 const modernCreateBusinessSchema = businessConfigurationSchema.extend({
@@ -56,13 +66,18 @@ export function assertSavedBusinessModules(business:BusinessRecord,requested:rea
   if(saved.join(',')!==normalizeModules(requested).sort().join(','))throw new AccessError(409,'Module changes were not fully saved. Apply migration 059_platform_module_save_repair.sql, then save again.');
 }
 export function moduleVisibilityDetails(input: BusinessConfiguration) {
-  return input.hiddenModules === undefined ? input.details : {...input.details,hiddenModules:normalizeHiddenModules(input.hiddenModules,input.modules)};
+  return {...input.details,...(input.hiddenModules===undefined?{}:{hiddenModules:normalizeHiddenModules(input.hiddenModules,input.modules)}),...(input.workspaceSettings===undefined?{}:{workspaceSettings:input.workspaceSettings})};
 }
 export function assertSavedModuleVisibility(business:BusinessRecord,input:BusinessConfiguration) {
   if(input.hiddenModules===undefined)return;
   const saved=business.business_module_entitlements.filter(m=>!m.enabled&&m.hidden).map(m=>m.module_key).sort();
   const requested=normalizeHiddenModules(input.hiddenModules,input.modules).sort();
   if(saved.join(',')!==requested.join(','))throw new AccessError(409,'Module visibility changes were not fully saved.');
+}
+export function assertSavedWorkspace(business:BusinessRecord,input:BusinessConfiguration){
+  if(input.workspaceSettings===undefined)return;
+  const result=workspaceSettingsSchema.nullable().safeParse(business.workspace_settings??null);
+  if(!result.success||JSON.stringify(result.data)!==JSON.stringify(input.workspaceSettings))throw new AccessError(409,"Workspace settings were not fully saved.");
 }
 export function platformRpcError(code:string|undefined,action:string){
   const safeCode=code&&/^[A-Z0-9]{5,10}$/.test(code)?code:'unknown';
@@ -80,7 +95,7 @@ export function platformFailure(error: unknown): Response {
 export function provisionPermissions(modules: readonly string[]) {
   return permissionsForModules(modules);
 }
-export const businessSelect = "id,name,business_status,receipt_address,receipt_phone,receipt_email,created_at,updated_at,profiles(id,full_name,email,role,is_active,permissions),business_subscriptions(organization_id,plan,status,starts_on,expires_on,trial_ends_on,admin_notes,updated_at),business_module_entitlements(module_key,enabled,hidden)";
+export const businessSelect = "id,name,business_status,receipt_address,receipt_phone,receipt_email,created_at,updated_at,workspace_settings,profiles(id,full_name,email,role,is_active,permissions),business_subscriptions(organization_id,plan,status,starts_on,expires_on,trial_ends_on,admin_notes,updated_at),business_module_entitlements(module_key,enabled,hidden)";
 export async function readPlatformBusiness(id: string) {
   const admin = createAdminClient();
   const { data, error } = await admin.from("organizations").select(businessSelect).eq("id", id).single();

@@ -90,3 +90,12 @@ assert.ok(adminHtml.includes('disabled=""'));
 adminHtml=renderToStaticMarkup(React.createElement(BusinessAdminAccess,{admins:[admin],enabledModules:["dashboard","audit","sales"],disabled:true,onGrant(){}}));
 assert.ok(adminHtml.includes('disabled=""'));
 console.log("PASS administrator access UI distinguishes business entitlements from missing user permissions and disables duplicate/read-only grants");
+
+stateIndex=0;mode="apps";group=null;pathname="/dashboard";
+const workspace=load("lib/workspace-settings.ts");
+const simpleProps={permissions:["dashboard","purchases","stock"],isAdmin:true,enabledModules:["dashboard","purchases","inventory"],hiddenModules:["sales"],workspaceSettings:{...workspace.newWorkspace,businessType:"rice_mill",allowCustomization:false},preferenceScope:"test:actor"};
+const simpleHtml=renderToStaticMarkup(React.createElement(AppearanceShell,simpleProps,null));
+assert.match(simpleHtml,/Buy Paddy/);assert.match(simpleHtml,/View Stock/);assert.doesNotMatch(simpleHtml,/Sell Rice|Mill Paddy/);
+assert.match(simpleHtml,/All modules/);
+assert.notEqual(workspace.workspacePreferenceKey("org-a",workspace.newWorkspace,"theme"),workspace.workspacePreferenceKey("org-b",workspace.newWorkspace,"theme"));
+console.log("PASS industry shortcuts respect permissions and tenant preference scope");

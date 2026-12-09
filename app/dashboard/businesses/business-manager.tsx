@@ -6,9 +6,10 @@ import { ModuleAccessChecklist } from "@/components/module-access-checklist";
 import { BusinessAdminAccess } from "@/components/business-admin-access";
 import { normalizeHiddenModules, type BusinessModuleKey } from "@/lib/business-modules";
 import type { BusinessRecord, Subscription, SubscriptionHistory } from "@/lib/business-types";
-type Draft = {details:{name:string;status:"active"|"suspended";address:string;phone:string;email:string};subscription:Subscription;modules:BusinessModuleKey[];hiddenModules:BusinessModuleKey[];adminName:string;adminEmail:string;password:string};
+import { businessTypes,defaultWorkspace,newWorkspace,type WorkspaceSettings } from "@/lib/workspace-settings";
+type Draft = {details:{name:string;status:"active"|"suspended";address:string;phone:string;email:string};subscription:Subscription;modules:BusinessModuleKey[];hiddenModules:BusinessModuleKey[];workspaceSettings:WorkspaceSettings|null;adminName:string;adminEmail:string;password:string};
 const today = () => new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Colombo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-const emptyDraft=():Draft=>({details:{name:"",status:"active",address:"",phone:"",email:""},subscription:{plan:"Custom",status:"active",starts_on:today(),expires_on:null,trial_ends_on:null,admin_notes:""},modules:["dashboard"],hiddenModules:[],adminName:"",adminEmail:"",password:""});
+const emptyDraft=():Draft=>({details:{name:"",status:"active",address:"",phone:"",email:""},subscription:{plan:"Custom",status:"active",starts_on:today(),expires_on:null,trial_ends_on:null,admin_notes:""},modules:["dashboard"],hiddenModules:[],workspaceSettings:{...newWorkspace},adminName:"",adminEmail:"",password:""});
 const formatDate=(date:string|null)=>date?new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Colombo"}).format(new Date(date.length===10?date+"T00:00:00+05:30":date)):"No expiry";
 async function jsonRequest(url:string,options?:RequestInit) {
  const response=await fetch(url,{cache:"no-store",...options});
@@ -30,7 +31,7 @@ export function BusinessManager({actorId,ownOrganizationId}:{actorId?:string;own
      const current:BusinessRecord=result.business;
      setBusinesses(old=>old.map(item=>item.id===current.id?current:item));
      setDraft({details:{name:current.name,status:current.business_status==="active"?"active":"suspended",address:current.receipt_address??"",phone:current.receipt_phone??"",email:current.receipt_email??""},subscription:current.business_subscriptions??emptyDraft().subscription,
-       modules:current.business_module_entitlements.filter(m=>m.enabled).map(m=>m.module_key),hiddenModules:current.business_module_entitlements.filter(m=>!m.enabled&&m.hidden).map(m=>m.module_key),adminName:"",adminEmail:"",password:""});
+       modules:current.business_module_entitlements.filter(m=>m.enabled).map(m=>m.module_key),hiddenModules:current.business_module_entitlements.filter(m=>!m.enabled&&m.hidden).map(m=>m.module_key),workspaceSettings:current.workspace_settings??null,adminName:"",adminEmail:"",password:""});
      setHistory(result.history??[]);setEditor({id:current.id,tab,readOnly});
    } catch(error){setError(error instanceof Error?error.message:"Unable to open business.");}finally{setBusy(false);}
  }
@@ -40,7 +41,7 @@ export function BusinessManager({actorId,ownOrganizationId}:{actorId?:string;own
    setBusy(true);setError("");setSuccess("");
    try {
      const result=await jsonRequest("/api/admin/businesses"+(editor.id?"/"+editor.id:""),{method:editor.id?"PATCH":"POST",headers:{"Content-Type":"application/json"},
-       body:JSON.stringify(editor.id?{details:draft.details,subscription:draft.subscription,modules:draft.modules,hiddenModules:draft.hiddenModules}:draft)});
+       body:JSON.stringify(editor.id?{details:draft.details,subscription:draft.subscription,modules:draft.modules,hiddenModules:draft.hiddenModules,workspaceSettings:draft.workspaceSettings}:draft)});
      setSuccess(editor.id?"Business configuration saved. Use Administrator access to grant any missing user permissions.":"Business and administrator created. Share the sign-in email and password securely.");
      if(editor.id&&editor.tab==="modules"&&result.business){
        const current:BusinessRecord=result.business;
@@ -122,6 +123,7 @@ export function BusinessManager({actorId,ownOrganizationId}:{actorId?:string;own
       <button disabled={busy} onClick={()=>void open(b)}>Edit business</button>
       <button disabled={busy} onClick={()=>void open(b,"subscription")}>Manage subscription</button>
       <button disabled={busy} onClick={()=>void open(b,"modules")}>Manage modules</button>
+      <button disabled={busy} onClick={()=>void open(b,"appearance")}>Interface & Appearance</button>
       <button disabled={busy} onClick={()=>void open(b,"activity")}>Administrator access</button>
       <button disabled={busy} onClick={()=>void changeStatus(b)}>{b.business_status==="active"?"Suspend business":"Activate / Reactivate"}</button>
       <Link href={"/dashboard/businesses/"+b.id+"/workspace"}>Open Workspace</Link></div></details></td></tr>)}</tbody></table>
@@ -132,7 +134,7 @@ export function BusinessManager({actorId,ownOrganizationId}:{actorId?:string;own
    {error&&<p className="alert error" role="alert">{error}</p>}
    {success&&<p className="business-success" role="status">{success}</p>}
    {editor.readOnly&&<p className="alert" role="status">This view is read-only. <button type="button" className="ghost" disabled={busy} onClick={()=>setEditor({...editor,readOnly:false})}>Enable editing</button></p>}
-   <nav className="business-tabs" aria-label="Business sections">{["information","subscription","modules","activity"].map(tab=><button type="button" key={tab} className={editor.tab===tab?"primary":"ghost"} onClick={()=>setEditor({...editor,tab})}>{tab==="information"?"Business information":tab==="modules"?"Module Access":tab==="activity"?"Administrators & history":"Subscription"}</button>)}</nav>
+   <nav className="business-tabs" aria-label="Business sections">{["information","subscription","modules","appearance","activity"].map(tab=><button type="button" key={tab} className={editor.tab===tab?"primary":"ghost"} onClick={()=>setEditor({...editor,tab})}>{tab==="information"?"Business information":tab==="modules"?"Module Access":tab==="activity"?"Administrators & history":tab==="appearance"?"Interface & Appearance":"Subscription"}</button>)}</nav>
    <form noValidate onSubmit={save}><fieldset disabled={busy||editor.readOnly}>
     <div hidden={editor.tab!=="information"}><h3>Business information</h3><div className="company-profile-grid">
      <label>Business name<input required minLength={2} maxLength={120} value={draft.details.name} onChange={e=>setDraft({...draft,details:{...draft.details,name:e.target.value}})}/></label>
@@ -155,6 +157,19 @@ export function BusinessManager({actorId,ownOrganizationId}:{actorId?:string;own
      <p>To renew for a fixed period, set status to active and choose the new expiration date.</p></div>
     <div hidden={editor.tab!=="modules"}><ModuleAccessChecklist value={draft.modules} hiddenModules={draft.hiddenModules} onChange={modules=>setDraft(old=>({...old,modules,hiddenModules:normalizeHiddenModules(old.hiddenModules,modules)}))} onHiddenChange={hiddenModules=>setDraft(old=>({...old,hiddenModules:normalizeHiddenModules(hiddenModules,old.modules)}))} disabled={busy||editor.readOnly}/>
      {editor.id&&<p>Existing administrators also need matching user permissions. Save module changes, then <button type="button" className="ghost" onClick={()=>setEditor({...editor,tab:"activity"})}>Manage administrator access</button>.</p>}</div>
+    <div hidden={editor.tab!=="appearance"}><h3>Interface &amp; Appearance</h3><p>Set business-wide defaults. This never changes module access or transactions.</p>
+     <label><input type="checkbox" checked={draft.workspaceSettings!==null} onChange={e=>setDraft(old=>({...old,workspaceSettings:e.target.checked?{...defaultWorkspace}:null}))}/> Configure business workspace</label>
+     {!draft.workspaceSettings?<p>Use the existing ERP interface and browser appearance preferences.</p>:<div className="company-profile-grid">
+      <label>Business Type<select value={draft.workspaceSettings.businessType} onChange={e=>setDraft(old=>({...old,workspaceSettings:{...old.workspaceSettings!,businessType:e.target.value as WorkspaceSettings["businessType"]}}))}>{businessTypes.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+      <label>Interface Mode<select value={draft.workspaceSettings.interfaceMode} onChange={e=>setDraft(old=>({...old,workspaceSettings:{...old.workspaceSettings!,interfaceMode:e.target.value as WorkspaceSettings["interfaceMode"]}}))}><option value="simple">Simple – everyday tasks first</option><option value="standard">Standard ERP</option></select></label>
+      <label>Navigation Style<select value={draft.workspaceSettings.navigation} onChange={e=>setDraft(old=>({...old,workspaceSettings:{...old.workspaceSettings!,navigation:e.target.value as WorkspaceSettings["navigation"]}}))}><option value="apps">App view</option><option value="cards">Grouped cards</option><option value="list">List view</option></select></label>
+      <label>Theme<select value={draft.workspaceSettings.theme} onChange={e=>setDraft(old=>({...old,workspaceSettings:{...old.workspaceSettings!,theme:e.target.value as WorkspaceSettings["theme"]}}))}><option value="light">Light</option><option value="dark">Dark</option><option value="system">System</option></select></label>
+      <label>Card Background<select value={draft.workspaceSettings.background} onChange={e=>setDraft(old=>({...old,workspaceSettings:{...old.workspaceSettings!,background:e.target.value as WorkspaceSettings["background"]}}))}>{["default","violet","ocean","sunset"].map(v=><option key={v}>{v}</option>)}</select></label>
+      <label>Stock View<select value={draft.workspaceSettings.stockView} onChange={e=>setDraft(old=>({...old,workspaceSettings:{...old.workspaceSettings!,stockView:e.target.value as WorkspaceSettings["stockView"]}}))}><option value="cards">Product cards</option><option value="table">Detailed table</option><option value="chart">Stock graph</option><option value="fsn">Movement (FSN)</option></select></label>
+      <label><input type="checkbox" checked={draft.workspaceSettings.allowCustomization} onChange={e=>setDraft(old=>({...old,workspaceSettings:{...old.workspaceSettings!,allowCustomization:e.target.checked}}))}/> Allow customer to customize appearance</label>
+     </div>}
+     <p>Simple mode uses existing permitted workflows. Water Treatment uses general ERP shortcuts until its dedicated module is available.</p>
+    </div>
    </fieldset>
    <div hidden={editor.tab!=="activity"}>
     {moduleChangesPending&&<p className="alert error">Save module changes before granting administrator access.</p>}

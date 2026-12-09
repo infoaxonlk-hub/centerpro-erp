@@ -29,6 +29,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const notices=(notifications??[]).map(n=>{const center=Array.isArray(n.centers)?n.centers[0]:n.centers;
     return {id:n.id,type:n.type,title:n.title,message:n.message,isRead:n.is_read,createdAt:n.created_at,center:center?center.code+" · "+center.name:""};});
   return <><BusinessAccessMonitor initial={business} isSuperAdmin={profile.role === "super_admin"}/><AppShell companyName={organization?.name??""} name={profile.full_name} role={profile.role}
-    permissions={permissions} enabledModules={business.enabledModules} hiddenModules={business.hiddenModules} notifications={notices}
+    permissions={permissions} enabledModules={business.enabledModules} hiddenModules={business.hiddenModules} workspaceSettings={business.workspaceSettings} preferenceScope={profile.organization_id+":"+profile.id} notifications={notices}
     isAdmin={isAdmin} assignedCenters={assignedCenters}>{children}</AppShell><FeedbackHost/></>;
 }

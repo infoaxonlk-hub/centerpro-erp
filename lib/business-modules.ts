@@ -1,3 +1,4 @@
+import type { WorkspaceSettings } from "./workspace-settings";
 // Shared by route guards, navigation, provisioning and database catalogue tests.
 export const businessModules = [
   { key: "dashboard", name: "Dashboard", href: "/dashboard", permissions: ["dashboard"], required: true },
@@ -62,7 +63,7 @@ export function normalizeModules(selected: readonly string[]): BusinessModuleKey
 }
 export type BusinessAccess = {
   organizationId: string; businessName: string; businessStatus: string;
-  operational: boolean; reason: string | null; enabledModules: BusinessModuleKey[]; hiddenModules?: BusinessModuleKey[];
+  operational: boolean; reason: string | null; enabledModules: BusinessModuleKey[]; hiddenModules?: BusinessModuleKey[]; workspaceSettings?: WorkspaceSettings|null;
   userPermissions?: string[]; userRole?: string;
   subscription: { plan: string; status: string; starts_on: string; expires_on: string | null; trial_ends_on: string | null };
 };
