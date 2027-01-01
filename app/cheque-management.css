@@ -13,3 +13,5 @@
 .cheque-bill-link{display:inline-flex;align-items:center;justify-content:center;color:var(--brand);min-width:32px;min-height:32px;border-radius:8px;background:#f7f5ff}
 .cheque-bill-link:hover{background:#eeeafc}
 @media(max-width:760px){.cheque-direction{width:100%;flex-wrap:nowrap}.cheque-direction button{flex:1;min-width:0;padding:9px 6px}.cheque-bill-link{min-width:44px;min-height:44px}}
+.cheque-action{display:grid;gap:14px;width:min(440px,94vw);max-height:90dvh;overflow:auto;padding:20px;background:white;border-radius:16px}
+.cheque-action :is(h2,p){margin:0}.cheque-action label{display:grid;gap:6px;min-width:0}.cheque-action :is(input,select){width:100%;min-width:0;min-height:44px;padding:8px;border:1px solid var(--line);border-radius:8px}

@@ -15,6 +15,11 @@ export type ChequeRow = {
   amount: number;
   status: string;
   notes: string;
+  accountId?: string;
+  actionDay?: string;
+  drawer?: string;
+  legacy?: string;
+  farm?: boolean;
 };
 
 export const outgoingStatuses = ["pending", "deposited", "cleared", "bounced", "cancelled"] as const;

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowDownLeft, ArrowUpRight, CalendarClock, CheckCircle2, CircleDollarSign, ExternalLink, RotateCcw, Search, TriangleAlert } from "lucide-react";
 import { moneyFormatter as money } from "@/lib/money";
 import { createClient } from "@/lib/supabase/client";
-import { chequeDirection, chequeTiming, dayDifference, filterCheques, outgoingStatuses, sourceLabels, statusLabels, type ChequeDirection, type ChequeFilters, type ChequeRow } from "@/lib/cheque-register";
+import { chequeDirection, chequeTiming, dayDifference, filterCheques, sourceLabels, statusLabels, type ChequeDirection, type ChequeFilters, type ChequeRow } from "@/lib/cheque-register";
 
 const uniq = (values: string[]) => [...new Set(values)].sort();
 const defaultFilters = (direction: ChequeDirection): ChequeFilters => ({
@@ -15,8 +15,8 @@ const defaultFilters = (direction: ChequeDirection): ChequeFilters => ({
 const timingLabels = { all: "Any cheque date", future: "Future dated", today: "Dated today", past: "Date passed" };
 const amount = (rows: ChequeRow[]) => rows.reduce((sum, row) => sum + row.amount, 0);
 
-export function ChequeManager({ initialRows, today, reminderDays, isAdmin, salesAccess, farmAccess, expensesAccess }:
-  { initialRows: ChequeRow[]; today: string; reminderDays: number; isAdmin: boolean; salesAccess: boolean; farmAccess: boolean; expensesAccess: boolean }) {
+export function ChequeManager({ initialRows, banks, today, reminderDays, isAdmin, salesAccess, farmAccess, expensesAccess }:
+  { banks:{id:string;label:string}[]; initialRows: ChequeRow[]; today: string; reminderDays: number; isAdmin: boolean; salesAccess: boolean; farmAccess: boolean; expensesAccess: boolean }) {
   const router = useRouter(), [pending, start] = useTransition();
   const [filters, setFilters] = useState(() => defaultFilters(initialRows.some(row => row.source === "sale") || !initialRows.some(row => row.source !== "sale") ? "incoming" : "outgoing"));
   const [days, setDays] = useState(String(reminderDays)), [message, setMessage] = useState("");
@@ -27,23 +27,24 @@ export function ChequeManager({ initialRows, today, reminderDays, isAdmin, sales
   const pendingRows = filtered.filter(row => row.status === "pending");
   const dueSoon = pendingRows.filter(row => { const d = dayDifference(row.chequeDate, today); return d !== null && d >= 0 && d <= reminderDays; });
   const overdue = pendingRows.filter(row => { const d = dayDifference(row.chequeDate, today); return d !== null && d < 0; });
-  const datePassedReview = reviewRows.filter(row => { const d = dayDifference(row.chequeDate, today); return d !== null && d < 0; });
   const sources = uniq(directionRows.map(row => row.source));
   const statuses = uniq(directionRows.map(row => row.status));
   const changeDirection = (direction: ChequeDirection) => setFilters(defaultFilters(direction));
 
-  function updateCheque(row: ChequeRow, next: string) {
-    // Existing purchase status-only action. Do not call it for a new source.
-    if (row.source !== "purchase" || row.status === "voided_source" || next === row.status) return;
-    const notes = window.prompt("Optional status note (does not post a bank entry)", row.notes);
-    if (notes === null) return;
-    start(async () => {
-      setMessage("");
-      const { error } = await createClient().rpc("update_cheque_status", { target_payment: row.id, target_status: next, target_notes: notes });
-      setMessage(error ? error.message : "Cheque status updated successfully.");
-      if (!error) router.refresh();
+  const [action,setAction]=useState<{row:ChequeRow;next:string}|null>(null);
+  const [failure,setFailure]=useState("");
+  function submitAction(event:React.FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    if(!action||pending)return;
+    const {row,next}=action, data=new FormData(event.currentTarget);
+    start(async()=>{
+      const {error}=await createClient().rpc("move_cheque",{src:row.source,item:row.id,expected:row.status,next_stage:next,account:data.get("account")||row.accountId||null,action_day:data.get("day"),memo:data.get("memo")});
+      if(error){setFailure(error.message);return}
+      setAction(null);setMessage("Cheque updated successfully.");router.refresh();
     });
   }
+  const actions:Record<string,string[]>={unverified:["pending"],pending:["deposited","cancelled"],deposited:["cleared","bounced"],cleared:["bounced"]};
+  const labels:Record<string,string>={pending:"Verify in hand / issued",deposited:"Record deposit",cleared:"Confirm clearance",bounced:"Return cheque",cancelled:"Cancel cheque"};
   function saveDays() {
     const value = Number(days);
     if (!Number.isInteger(value) || value < 0 || value > 90) { setMessage("Reminder days must be between 0 and 90."); return; }
@@ -55,6 +56,18 @@ export function ChequeManager({ initialRows, today, reminderDays, isAdmin, sales
     });
   }
   return <>
+    {action&&<div className="dialog-backdrop"><form className="dialog cheque-action" role="dialog" aria-modal="true" aria-label={labels[action.next]} onSubmit={submitAction}>
+      <h2>{labels[action.next]}</h2>
+      <p>{action.row.party} · {action.row.chequeNumber} · {money.format(action.row.amount)}</p>
+      {action.next==="pending"&&<p>Verify the original cheque and bank statement. Continue only if this cheque has no existing bank posting.</p>}
+      {action.next==="deposited"&&action.row.source==="sale"?<label>Deposit account<select required name="account" defaultValue={action.row.accountId??""}><option value="">Choose account</option>{banks.map(b=><option key={b.id} value={b.id}>{b.label}</option>)}</select></label>:<p>{banks.find(b=>b.id===action.row.accountId)?.label??action.row.bank}</p>}
+      {action.next==="cleared"&&<p>Confirm the statement entry. Bank balance will {action.row.source==="sale"?"increase":"decrease"} by {money.format(action.row.amount)}.</p>}
+      {["bounced","cancelled"].includes(action.next)&&<p>This will reopen the amount due.{action.row.status==="cleared"?" The bank posting will also be reversed.":""}</p>}
+      <label>Action date<input type="date" name="day" defaultValue={today} max={today} min={action.row.actionDay||undefined} required/></label>
+      <label>Reference or reason<input name="memo" required maxLength={200}/></label>
+      {failure&&<div role="alert" className="alert error">{failure}</div>}
+      <div className="dialog-actions"><button type="button" className="ghost" disabled={pending} onClick={()=>setAction(null)}>Back</button><button className="primary" disabled={pending}>Confirm</button></div>
+    </form></div>}
     <div className="page-heading">
       <div><h1>Cheque Management</h1><p>Incoming and outgoing cheques by bank, date and status.</p></div>
       {isAdmin && <div className="cheque-setting">
@@ -76,9 +89,9 @@ export function ChequeManager({ initialRows, today, reminderDays, isAdmin, sales
     {reviewRows.length > 0 && <div className="cheque-review-note"><TriangleAlert/><span>Needs review: bank clearance has not been recorded in CenterPro. Check the bank statement before treating these cheques as cleared or overdue.</span></div>}
     <section className="report-cards">
       <Metric icon={<CircleDollarSign/>} name="Recorded cheque total" value={amount(filtered)}/>
-      <Metric icon={<CalendarClock/>} name={filters.direction === "incoming" ? "Future dated · review" : "Due soon"} value={filters.direction === "incoming" ? reviewRows.filter(row => (dayDifference(row.chequeDate, today) ?? 0) > 0).length : dueSoon.length} count/>
-      <Metric icon={<TriangleAlert/>} name={filters.direction === "incoming" ? "Date passed · review" : "Overdue"} value={filters.direction === "incoming" ? datePassedReview.length : overdue.length} count/>
-      <Metric icon={<CheckCircle2/>} name={filters.direction === "incoming" ? "Needs review" : "Marked cleared"} value={filters.direction === "incoming" ? amount(reviewRows) : amount(filtered.filter(row => row.status === "cleared"))}/>
+      <Metric icon={<CalendarClock/>} name="Due soon" value={dueSoon.length} count/>
+      <Metric icon={<TriangleAlert/>} name="Overdue" value={overdue.length} count/>
+      <Metric icon={<CheckCircle2/>} name="Cleared" value={amount(filtered.filter(row => row.status === "cleared"))}/>
     </section>
     <section className="panel report-filters cheque-filters">
       <div className="report-search"><Search/><input aria-label="Search cheques" value={filters.query} onChange={e => setFilter("query", e.target.value)} placeholder="Search cheque, bill, party or account…"/></div>
@@ -103,21 +116,20 @@ export function ChequeManager({ initialRows, today, reminderDays, isAdmin, sales
           const urgent = row.status === "pending" && diff !== null && diff <= reminderDays;
           return <tr key={row.source + ":" + row.id} className={urgent ? diff! < 0 ? "cheque-overdue" : "cheque-due" : ""}>
             <td data-label="Cheque date" className="cp-record-primary"><b>{row.chequeDate ? new Date(row.chequeDate + "T00:00:00").toLocaleDateString("en-LK") : "—"}</b>{chequeTiming(row, today) && <small>{chequeTiming(row, today)}</small>}</td>
-            <td data-label="Cheque number"><b>{row.chequeNumber}</b>{row.notes && <small>{row.notes}</small>}</td>
+            <td data-label="Cheque number"><b>{row.chequeNumber}</b>{row.legacy&&<small>Previous status · {row.legacy}</small>}{row.notes && <small>{row.notes}</small>}</td>
             <td data-label="Bill / Party">
               <span className="cheque-bill">{row.document}{row.documentHref && <Link href={row.documentHref} className="cheque-bill-link" aria-label={"Open " + row.document} title={"Open " + row.document}><ExternalLink size={16}/></Link>}</span>
               <small>{row.party} · {sourceLabels[row.source]}</small>
             </td>
             {isAdmin && <td data-label="Center">{row.center}</td>}
-            <td data-label="Bank / Account">{row.bank}<small>{row.account}</small></td>
+            <td data-label="Bank / Account">{banks.find(b=>b.id===row.accountId)?.label??[row.bank,row.account].join(" · ")}{row.drawer&&<small>Drawer · {row.drawer}</small>}</td>
             <td data-label="Amount" className="number"><b>{money.format(row.amount)}</b></td>
             <td data-label="Status"><span className={`cheque-status ${row.status}`}>{statusLabels[row.status] ?? row.status}</span></td>
             {isAdmin && <td data-label="Update status" className="cp-record-actions">
-              {row.source === "purchase" && row.status !== "voided_source"
-                ? <select aria-label={"Update status of " + row.chequeNumber} disabled={pending} value={row.status} onChange={e => updateCheque(row, e.target.value)}>
-                    {outgoingStatuses.map(value => <option key={value} value={value}>{statusLabels[value]}</option>)}
-                  </select>
-                : <small>Read only</small>}
+              {!row.farm && !["cleared","bounced","cancelled"].includes(row.legacy??"") && actions[row.status]?.length
+                ? <select aria-label={"Action for "+row.chequeNumber} value="" disabled={pending} onChange={e=>{setFailure("");setAction({row,next:e.target.value})}}>
+                  <option disabled value="">Actions</option>{actions[row.status].map(next=><option key={next} disabled={next==="deposited"&&row.chequeDate>today} value={next}>{next==="deposited"&&row.source!=="sale"?"Mark presented":labels[next]}</option>)}
+                </select> : <small>Read only</small>}
             </td>}
           </tr>;
         })}

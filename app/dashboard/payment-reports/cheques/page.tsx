@@ -1,3 +1,4 @@
+import {creditBanks} from "@/lib/credit-data";
 import { requirePermission } from "@/lib/access";
 import { ChequeManager } from "../cheque-manager";
 import { colomboDate, type ChequeRow } from "@/lib/cheque-register";
@@ -27,19 +28,20 @@ export default async function ChequesPage() {
   const expensesAllowed = profile.permissions.includes("cash") && business.enabledModules.includes("expenses");
 
   // Respect the source tables' existing RLS and the current tenant. No service-role reads.
-  const [purchases, sales, expenses, organization] = await Promise.all([
+  const [purchases, sales, expenses, banks,organization] = await Promise.all([
     allRows((from, to) => s.from("payments")
-      .select("id,amount,cheque_number,cheque_date,cheque_status,cheque_notes,created_at,centers(name,code),purchase_orders(id,po_number,status,suppliers(name)),bank_accounts(account_number,payment_banks(name))")
+      .select("id,amount,cheque_stage,cheque_account,cheque_action_date,cheque_drawer,bank_account_id,cheque_number,cheque_date,cheque_status,cheque_notes,created_at,centers(name,code),purchase_orders(id,po_number,status,suppliers(name)),bank_accounts(account_number,payment_banks(name))")
       .eq("organization_id", org).eq("method", "cheque")
       .order("cheque_date").order("id").range(from, to)),
     allRows((from, to) => s.from("sales_payments")
-      .select("id,amount,cheque_number,cheque_date,created_at,bank_name,account_number,sales_orders!inner(id,organization_id,sale_number,customer_name,order_source,status,centers(code,name))")
+      .select("id,amount,cheque_stage,cheque_account,cheque_action_date,cheque_drawer,bank_account_id,cheque_number,cheque_date,cheque_notes,created_at,bank_name,account_number,sales_orders!inner(id,organization_id,sale_number,customer_name,order_source,status,centers(code,name))")
       .eq("sales_orders.organization_id", org).eq("method", "cheque")
       .order("cheque_date").order("id").range(from, to)),
     allRows((from, to) => s.from("expenses")
-      .select("id,amount,cheque_number,cheque_date,created_at,payee,reference,centers(code,name),bank_accounts(account_number,payment_banks(name))")
+      .select("id,amount,cheque_stage,cheque_account,cheque_action_date,cheque_drawer,bank_account_id,cheque_number,cheque_date,cheque_notes,created_at,payee,reference,centers(code,name),bank_accounts(account_number,payment_banks(name))")
       .eq("organization_id", org).eq("method", "cheque")
       .order("cheque_date").order("id").range(from, to)),
+    creditBanks(s),
     s.from("organizations").select("cheque_reminder_days").eq("id", org).single(),
   ]);
   if (organization.error) throw new Error("Cheque settings could not be loaded");
@@ -55,7 +57,7 @@ export default async function ChequesPage() {
         document: po?.po_number ?? "—", documentHref: po?.id ? "/dashboard/purchases/" + po.id : undefined,
         center: centerLabel(center), party: supplier?.name ?? "—",
         bank: bank?.name ?? "—", account: account?.account_number ?? "—",
-        amount: Number(x.amount), status: po?.status === "cancelled" ? "voided_source" : x.cheque_status ?? "pending",
+        accountId:x.cheque_account??x.bank_account_id,actionDay:x.cheque_action_date,drawer:x.cheque_drawer,amount: Number(x.amount), status: po?.status === "cancelled" ? "voided_source" : x.cheque_stage ?? "unverified", legacy: x.cheque_stage ? undefined : x.cheque_status,
         notes: x.cheque_notes ?? "",
       };
     }),
@@ -68,7 +70,7 @@ export default async function ChequesPage() {
         documentHref: sale?.id ? (sale.order_source === "farm_services" ? "/dashboard/farm-services/" : "/dashboard/sales/") + sale.id : undefined,
         center: centerLabel(center), party: sale?.customer_name ?? "—",
         bank: x.bank_name ?? "—", account: x.account_number ?? "—",
-        amount: Number(x.amount), status: sale?.status === "cancelled" ? "voided_source" : "unverified", notes: "",
+        accountId:x.cheque_account??x.bank_account_id,actionDay:x.cheque_action_date,drawer:x.cheque_drawer,amount: Number(x.amount), status: sale?.status === "cancelled" ? "voided_source" : x.cheque_stage ?? "unverified", farm:sale?.order_source==="farm_services",notes:x.cheque_notes??"",
       };
     }),
     ...expenses.map(x => {
@@ -79,12 +81,12 @@ export default async function ChequesPage() {
         chequeDate: x.cheque_date ?? "", chequeNumber: x.cheque_number ?? "—",
         document: x.reference ?? "Expense", center: centerLabel(center), party: x.payee ?? "—",
         bank: bank?.name ?? "—", account: account?.account_number ?? "—",
-        amount: Number(x.amount), status: "unverified", notes: "",
+        accountId:x.cheque_account??x.bank_account_id,actionDay:x.cheque_action_date,drawer:x.cheque_drawer,amount: Number(x.amount), status: x.cheque_stage ?? "unverified", notes:x.cheque_notes??"",
       };
     }),
   ];
 
-  return <ChequeManager initialRows={rows} today={colomboDate()} reminderDays={organization.data?.cheque_reminder_days ?? 3}
+  return <ChequeManager initialRows={rows} banks={banks} today={colomboDate()} reminderDays={organization.data?.cheque_reminder_days ?? 3}
     isAdmin={["super_admin", "admin"].includes(profile.role)}
     salesAccess={salesAllowed} farmAccess={farmAllowed} expensesAccess={expensesAllowed}/>;
 }
