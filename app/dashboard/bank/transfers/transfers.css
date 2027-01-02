@@ -1,0 +1,13 @@
+.transfer-workspace .transfer-form,.transfer-history{padding:20px;display:grid;gap:16px;min-width:0}
+.transfer-form h2,.transfer-history h2{display:flex;align-items:center;gap:8px;margin:0;font-size:18px}
+.transfer-fields,.transfer-preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.transfer-fields label{display:grid;gap:6px;font-weight:600;font-size:13px;align-content:start;min-width:0}
+.transfer-fields input,.transfer-fields select{width:100%;min-height:44px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface,#fff);color:var(--ink)}
+.transfer-fields small,.transfer-row small,.transfer-preview small{color:var(--muted);font-weight:400}
+.transfer-preview>div{display:grid;gap:6px;padding:14px;border-radius:8px;background:var(--surface-secondary,#f7f7fa);overflow-wrap:anywhere}
+.transfer-form>button{justify-self:start}
+.transfer-list{display:grid;gap:8px}
+.transfer-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding:12px 0}
+.transfer-row>div{display:grid;gap:4px;flex:1 1 230px;min-width:0;overflow-wrap:anywhere}
+.transfer-row button{display:flex;align-items:center;gap:6px}
+@media(max-width:640px){.transfer-fields,.transfer-preview{grid-template-columns:1fr}.transfer-form>button{width:100%}.transfer-workspace .transfer-form,.transfer-history{padding:14px}}

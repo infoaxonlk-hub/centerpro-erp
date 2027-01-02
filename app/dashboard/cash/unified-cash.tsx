@@ -91,7 +91,7 @@ export function UnifiedCash({ isAdmin, centers, accounts, issues }: Props) {
           <span className="eyebrow dark">CASH MANAGE</span>
           <h1>Cash Management</h1>
           <p>{isAdmin
-            ? "View cash balances, add funds to Admin Main Cash and issue cash to a center."
+            ? "View cash balances, record external cash funding and hand over cash to a center."
             : "View your center cash balance and confirm money received from Admin."}</p>
         </div>
       </header>
@@ -129,32 +129,31 @@ export function UnifiedCash({ isAdmin, centers, accounts, issues }: Props) {
         <section className="panel cash-management-actions" aria-label="Cash actions">
           <div className="cash-action-tabs" role="group" aria-label="Cash action">
             <button type="button" className={mode === "issue" ? "primary" : "ghost"}
-              aria-pressed={mode === "issue"} onClick={() => setMode("issue")}>Issue to center</button>
+              aria-pressed={mode === "issue"} onClick={() => setMode("issue")}>Cash Handover</button>
             <button type="button" className={mode === "in" ? "primary" : "ghost"}
-              aria-pressed={mode === "in"} onClick={() => setMode("in")}>Add Cash In</button>
+              aria-pressed={mode === "in"} onClick={() => setMode("in")}>Cash Funding</button>
           </div>
           {mode === "in" ? (
             <form className="cash-action-form" action={addCash}>
-              <h2>Add cash to Admin Main</h2>
+              <h2>Cash Funding</h2>
               <label>Amount (LKR)
                 <input type="number" name="amount" min="0.01" step="0.01" required />
               </label>
               <label>Source
                 <select name="source" required>
                   <option value="owner_cash">Owner / business funding</option>
-                  <option value="bank_withdrawal">Bank withdrawal</option>
-                  <option value="other">Other</option>
+                  <option value="other">Other external cash funding</option>
                 </select>
               </label>
               <label className="wide">Source details / reference
                 <input name="details" required placeholder="e.g. Opening cash / funding reference" />
               </label>
-              <p className="wide cash-help">Bank withdrawal is a reference only; the bank account balance is not automatically updated.</p>
-              <button className="primary wide" disabled={busy}>{busy ? "Saving…" : "Record Cash In"}</button>
+              <p className="wide cash-help">Record new external funds or an opening cash balance only. Use Fund Transfers for withdrawals from an existing company bank account.</p>
+              <button className="primary wide" disabled={busy}>{busy ? "Saving…" : "Record cash funding"}</button>
             </form>
           ) : (
             <form className="cash-action-form" action={issueCash}>
-              <h2>Issue cash to a center</h2>
+              <h2>Cash Handover</h2>
               <label>Destination center
                 <select name="center" required defaultValue="">
                   <option value="" disabled>Select center</option>

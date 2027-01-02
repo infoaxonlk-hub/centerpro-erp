@@ -107,6 +107,7 @@ export const sections: NavSection[] = [
       { href: "/dashboard/bank", label: "Bank Management", permission: "cash", adminOnly: true, icon: Landmark, children: [
         { href: "/dashboard/bank/accounts", label: "Bank Accounts" },
         { href: "/dashboard/bank/statement", label: "Bank Statement" },
+        { href: "/dashboard/bank/transfers", label: "Fund Transfers" },
       ] },
       { href: "/dashboard/expenses", label: "Expenses", permission: "cash", icon: Wallet },
       {

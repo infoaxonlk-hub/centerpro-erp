@@ -21,6 +21,7 @@ const labels: Record<string, string> = {
   bank: "Bank Management",
   accounts: "Bank Accounts",
   statement: "Bank Statement",
+  transfers: "Fund Transfers",
   available: "Cash Management",
   handovers: "Cash handover history",
   ledger: "Cash Ledger",
@@ -65,6 +66,7 @@ function parentHref(pathname: string) {
 
 function currentTitle(parts: string[]) {
   const last = parts.at(-1) ?? "dashboard";
+  if (parts.includes("stock") && last==="transfers") return "Internal transfers";
   if (parts.includes("stock") && parts.includes("lots")) return last==="receipts"?"Lot receipts":"Lots & Traceability";
   if(parts.includes('farm-services'))return last==='new'?'New Bill':last==='accounts'?'Customer Accounts':last==='seasons'?'Seasons':last==='products'?'Service Products':last==='farm-services'?'Services':'Service Bill';
   if (parts.includes("manufacturing") && parts.includes("orders")) return last==="new"?"New production order":"Production order";
