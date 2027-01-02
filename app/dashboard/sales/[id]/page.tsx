@@ -52,9 +52,10 @@ export default async function SaleReceipt({ params }: { params: Promise<{ id: st
       name: line.product_name, quality: line.quality_name, quantity: Number(line.quantity),
       unit: line.unit, price: Number(line.unit_price), total: Number(line.line_total),
     })),
-    payments: r.sales_payments.map((payment: { method: string; amount: number; bank_name: string | null; account_number: string | null; branch_name: string | null; cheque_number: string | null; cheque_date: string | null }) => ({
+    payments: r.sales_payments.map((payment: { cheque_stage?: string | null; method: string; amount: number; bank_name: string | null; account_number: string | null; branch_name: string | null; cheque_number: string | null; cheque_date: string | null }) => ({
       method: payment.method, amount: Number(payment.amount),
-      details: [payment.bank_name, payment.account_number, payment.branch_name, payment.cheque_number ? `Cheque ${payment.cheque_number}` : null, payment.cheque_date].filter(Boolean).join(" · "),
+      details: [payment.bank_name, payment.account_number, payment.branch_name, payment.cheque_number ? `Cheque ${payment.cheque_number}` : null, payment.cheque_date, payment.method==="cheque"?({pending:"Awaiting deposit",deposited:"Awaiting clearance",cleared:"Cleared",cancelled:"Cancelled",bounced:"Returned"} as Record<string,string>)[payment.cheque_stage??""]??"Needs review":null].filter(Boolean).join(" · "),
     })),
   }} />;
 }
+
