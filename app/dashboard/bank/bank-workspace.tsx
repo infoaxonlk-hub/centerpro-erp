@@ -49,7 +49,7 @@ export function BankWorkspace({banks,initialAccounts,organizationId}:{banks:Bank
  }catch(e){const msg=e instanceof Error?e.message:String(e);setError(msg);notify(msg,"error")}finally{setBusy(false)}}
  return <section className="bank-management">
    <div className="page-heading"><div><span className="eyebrow dark">BANK MANAGEMENT</span><h1>Bank Accounts</h1><p>One company bank account is shared by all centers. Purchases and sales use the same balance.</p></div></div>
-   <div className="bank-actions"><button className="primary" type="button" onClick={()=>{setError("");setMode("create")}}><Plus size={17}/> Create bank account</button><button className="soft" type="button" disabled={!accounts.some(a=>a.is_active)} onClick={()=>{setError("");setAccountId(current=>current||accounts.find(a=>a.is_active)?.id||"");setMode("fund")}}><ArrowDownToLine size={17}/> Add bank funds</button></div>
+   <div className="bank-actions"><button className="primary" type="button" onClick={()=>{setError("");setMode("create")}}><Plus size={17}/> Create bank account</button><button className="soft" type="button" disabled={!accounts.some(a=>a.is_active)} onClick={()=>{setError("");setAccountId(current=>current||accounts.find(a=>a.is_active)?.id||"");setMode("fund")}}><ArrowDownToLine size={17}/> Bank Funding</button></div>
    <div className="bank-account-grid">{accounts.map(a=>{const bank=one(a.payment_banks);return <article className="panel bank-card" key={a.id}>
     <div className="bank-card-head"><Landmark size={19}/><strong>{bank?.name??"Bank account"}</strong><span className={a.is_active?"bank-status-active":"bank-status-inactive"}>{a.is_active?"Active":"Inactive"}</span></div>
     <div className="bank-card-number">{a.account_number}</div><small>{a.account_name||"Company bank account"} · {a.branch_name}</small>
@@ -58,7 +58,7 @@ export function BankWorkspace({banks,initialAccounts,organizationId}:{banks:Bank
    <p className="bank-note"><Link href="/dashboard/bank/transfers">Move existing cash or bank funds →</Link></p>
     <p className="bank-note">Bank transfers received from sales increase this balance; bank transfers and outbound card payments for purchases reduce it. Incoming cards and uncleared cheques are not posted as cleared bank funds.</p>
    {mode&&<div className="dialog-backdrop"><form className="dialog bank-dialog" action={mode==="create"?submitCreate:submitFunding}>
-    <div className="dialog-head"><div><h2>{mode==="create"?"Create company bank account":"Add funds to company bank"}</h2><p>{mode==="fund"?"Record external funding or an opening balance only. For existing business cash, use Fund Transfers. Do not re-enter a POS bank payment.":"The same bank account will be selectable at every center."}</p></div><button className="icon-btn" type="button" onClick={()=>setMode(null)}><X/></button></div>
+    <div className="dialog-head"><div><h2>{mode==="create"?"Create company bank account":"Bank Funding"}</h2><p>{mode==="fund"?"Record external funding or an opening balance only. For existing business cash, use Fund Transfers. Do not re-enter a POS bank payment.":"The same bank account will be selectable at every center."}</p></div><button className="icon-btn" type="button" onClick={()=>setMode(null)}><X/></button></div>
     {error&&<div className="alert error">{error}</div>}
     {mode==="create"? <>
       <label>Bank<select name="bank" required defaultValue=""><option value="" disabled>Select bank</option>{banks.map(b=><option key={b.code} value={b.code}>{b.name}</option>)}</select></label>
@@ -71,7 +71,7 @@ export function BankWorkspace({banks,initialAccounts,organizationId}:{banks:Bank
       <label>Posting date (optional, for historical opening balances)<input type="date" name="value_date"/></label>
       <label>Bank transaction reference<input name="reference" maxLength={120} placeholder="Reference / receipt number (optional)"/></label>
     </>}
-    <div className="dialog-actions"><button type="button" className="ghost" onClick={()=>setMode(null)}>Cancel</button><button type="submit" className="primary" disabled={busy}><Building2 size={16}/>{busy?"Saving…":mode==="create"?"Create account":"Record bank deposit"}</button></div>
+    <div className="dialog-actions"><button type="button" className="ghost" onClick={()=>setMode(null)}>Cancel</button><button type="submit" className="primary" disabled={busy}><Building2 size={16}/>{busy?"Saving…":mode==="create"?"Create account":"Record bank funding"}</button></div>
    </form></div>}
  </section>;
 }
