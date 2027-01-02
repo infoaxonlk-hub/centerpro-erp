@@ -149,7 +149,7 @@ export function UnifiedCash({ isAdmin, centers, accounts, issues }: Props) {
               <label className="wide">Source details / reference
                 <input name="details" required placeholder="e.g. Opening cash / funding reference" />
               </label>
-              <p className="wide cash-help">Bank withdrawal is a reference only; the bank account balance is not automatically updated.</p>
+              <p className="wide cash-help">For money withdrawn from an existing company bank account, use Fund Transfers instead. Bank withdrawal here is a reference only; the bank balance is not updated.</p>
               <button className="primary wide" disabled={busy}>{busy ? "Saving…" : "Record Cash In"}</button>
             </form>
           ) : (
