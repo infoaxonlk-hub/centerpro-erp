@@ -3,10 +3,12 @@ import {CashManager} from "./cash-manager";
 import {UnifiedCash} from "./unified-cash";
 import {BankAccountsManager} from "./bank-accounts-manager";
 import {CashTopups} from "./topups";
+import Link from "next/link";
+import {moduleEnabled} from "@/lib/business-modules";
 import {requirePermission} from "@/lib/access";
 
 export async function CashScreen({view}:{view:"available"|"handovers"|"ledger"|"top-ups"|"bank-accounts"}){
- const {supabase,profile}=await requirePermission("cash");
+ const {supabase,profile,business}=await requirePermission("cash");
  const isAdmin=profile.role==="admin"||profile.role==="super_admin";
  const {data:centers,error:centerError}=await supabase.from("centers").select("id,code,name").eq("is_active",true).order("name");
  if(centerError)throw new Error(centerError.message);
@@ -22,7 +24,7 @@ export async function CashScreen({view}:{view:"available"|"handovers"|"ledger"|"
    const {data,error}=await supabase.rpc("cash_account_balance",{p_account:a.id});
    return {...a,balance:error?null:Number(data)};
   }));
-  return <UnifiedCash isAdmin={isAdmin} centers={availableCenters} accounts={loaded} issues={issues??[]}/>;
+  return <>{isAdmin&&moduleEnabled("bank",business.enabledModules)&&<Link href="/dashboard/bank/transfers" className="soft">Fund Transfers · Cash deposits and withdrawals</Link>}<UnifiedCash isAdmin={isAdmin} centers={availableCenters} accounts={loaded} issues={issues??[]}/></>;
  }
  if(view==="handovers"){
   const {data:handovers,error}=await supabase.from("cash_handovers").select("id,center_id,issued_amount,received_amount,difference_amount,reference,issue_note,response_note,status,issued_at,responded_at,centers(name,code),issuer:profiles!cash_handovers_issued_by_fkey(full_name),receiver:profiles!cash_handovers_received_by_fkey(full_name)").order("issued_at",{ascending:false}).limit(100);

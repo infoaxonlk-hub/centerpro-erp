@@ -55,9 +55,10 @@ export function BankWorkspace({banks,initialAccounts,organizationId}:{banks:Bank
     <div className="bank-card-number">{a.account_number}</div><small>{a.account_name||"Company bank account"} · {a.branch_name}</small>
     <div className="bank-card-balance">{currency(a.balance)}</div><div className="bank-card-foot"><span>Shared company balance</span><Link href={`/dashboard/bank/statement?account=${a.id}`}>View statement →</Link></div>
    </article>})}{!accounts.length&&<p className="panel bank-empty">No bank accounts yet. Create your first company bank account.</p>}</div>
-   <p className="bank-note">Bank transfers received from sales increase this balance; bank transfers and outbound card payments for purchases reduce it. Incoming cards and uncleared cheques are not posted as cleared bank funds.</p>
+   <p className="bank-note"><Link href="/dashboard/bank/transfers">Move existing cash or bank funds →</Link></p>
+    <p className="bank-note">Bank transfers received from sales increase this balance; bank transfers and outbound card payments for purchases reduce it. Incoming cards and uncleared cheques are not posted as cleared bank funds.</p>
    {mode&&<div className="dialog-backdrop"><form className="dialog bank-dialog" action={mode==="create"?submitCreate:submitFunding}>
-    <div className="dialog-head"><div><h2>{mode==="create"?"Create company bank account":"Add funds to company bank"}</h2><p>{mode==="fund"?"Record an actual deposit/opening bank balance. This affects the selected bank only. Do not re-enter a POS bank payment.":"The same bank account will be selectable at every center."}</p></div><button className="icon-btn" type="button" onClick={()=>setMode(null)}><X/></button></div>
+    <div className="dialog-head"><div><h2>{mode==="create"?"Create company bank account":"Add funds to company bank"}</h2><p>{mode==="fund"?"Record external funding or an opening balance only. For existing business cash, use Fund Transfers. Do not re-enter a POS bank payment.":"The same bank account will be selectable at every center."}</p></div><button className="icon-btn" type="button" onClick={()=>setMode(null)}><X/></button></div>
     {error&&<div className="alert error">{error}</div>}
     {mode==="create"? <>
       <label>Bank<select name="bank" required defaultValue=""><option value="" disabled>Select bank</option>{banks.map(b=><option key={b.code} value={b.code}>{b.name}</option>)}</select></label>

@@ -366,6 +366,11 @@
       "file_name": "078_cheque_lifecycle.sql",
       "sha256": "9ae30f93d3663f382a7780828a53cc6c1562fc4c869b630baf69f7ee1b94a6c0",
       "kind": "migration"
+    },
+    {
+      "file_name": "079_internal_fund_transfers.sql",
+      "sha256": "5974e1357f4fd08351bc299aaa26f6ed295d89bd1a4fbdb43bf5351a788a61b4",
+      "kind": "migration"
     }
   ]
 }
